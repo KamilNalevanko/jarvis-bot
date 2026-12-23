@@ -1,6 +1,6 @@
 # J.A.R.V.I.S. server bot
 
-**Since 24 Dec 2026 the 24/7 demo bot runs on Vercel** (`api/bot.js`, Telegram in `api/notify.js`, rules in `api/_core.js`). The GitHub Actions version below is only started by hand.
+**Since 24 Dec 2026 the 24/7 demo bot runs on Vercel** (`api/bot.js`, Telegram in `api/notify.js`, rules in `api/_core.js`). The GitHub Actions version below is switched off (old workflow kept in `bot/github-workflow.old.yml`).
 
 Each run:
 1. settles open demo trades with 5-minute candles since the last run,
