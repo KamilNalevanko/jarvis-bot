@@ -2,7 +2,7 @@
   "risk": 1,
   "maxPos": 3,
   "dayLoss": 3,
-  "minScore": 9,
+  "minScore": 11,
   "adxMin": 20,
   "tfs": [
     "4h"

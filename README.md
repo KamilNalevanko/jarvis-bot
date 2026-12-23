@@ -1,11 +1,11 @@
 # J.A.R.V.I.S. server bot
 
-Runs every 15 minutes on GitHub Actions (free for public repositories), 24/7 even when your PC is off.
+**Since 24 Dec 2026 the 24/7 demo bot runs on Vercel** (`api/bot.js`, Telegram in `api/notify.js`, rules in `api/_core.js`). The GitHub Actions version below is only started by hand.
 
 Each run:
 1. settles open demo trades with 5-minute candles since the last run,
 2. scans the 30 most traded Hyperliquid perps on 4h and 1h with the same engine as the app (`index.html`),
-3. opens TRADE IT setups (4h only, score ≥ 9, daily trend on the same side, ADX ≥ 20, R:R ≥ 2, max 3 open and max 2 in one direction, 1 % risk, 24 h pause on a coin after its stop, daily stop 3 %); exits: 50 % at TP1 and stop to entry, rest at TP2,
+3. opens TRADE IT setups (4h only, score ≥ 11, daily trend on the same side, ADX ≥ 20, R:R ≥ 2, max 3 open and max 2 in one direction, 1 % risk, 24 h pause on a coin after its stop, daily stop 3 %); exits: 50 % at TP1 and stop to entry, rest at TP2,
 4. mirrors each trade to your **Hyperliquid TESTNET** account (2 limit entries, each with exchange-side SL and TP),
 5. saves `state.json` (for the app) and `REPORT.md` (readable here on GitHub).
 

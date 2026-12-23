@@ -266,6 +266,17 @@ body.simple .toast{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 .wh-row span{min-width:0;overflow-wrap:anywhere}
 body.simple #callCard .mtf,body.simple #callCard .mtfline,body.simple #callCard .rel,body.simple #callCard .note.bad{display:none}
 #layBtn[hidden]{display:none}
+.fd{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 14px;margin:0 0 10px}
+.fd>summary{cursor:pointer;padding:12px 0;font-weight:600;font-size:14px;list-style:none;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.fd>summary::-webkit-details-marker{display:none} .fd>summary::after{content:'▾';margin-left:auto;color:var(--muted)} .fd:not([open])>summary::after{transform:rotate(-90deg)}
+.fd>div{padding-bottom:12px} .fd>div>p{color:var(--muted);line-height:1.55;margin:0 0 10px} .fd>div>.sv-sec{display:none}
+.sc .fd,.card .fd{background:none;border:0;padding:0;margin:6px 0 0} .sc .fd>summary,.card .fd>summary{padding:6px 0;font-size:13px;color:var(--muted)} .sc .fd>div{padding-bottom:0}
+.fd .sc,.fd .prow{background:var(--panel2)} .fd .sc-lv div{background:var(--panel)}
+.steps{padding-left:20px;line-height:1.55;color:var(--muted)} .steps li{margin-bottom:8px} .steps b{color:var(--text)}
+.wc{cursor:pointer;padding:12px 14px} .wc .go2{margin-left:auto;color:var(--muted);font-size:20px;line-height:1} .wc .wl{margin:8px 0;line-height:1.45;font-size:14px} .wc .wl.go{color:var(--mint)} .wc .kl{margin:0} .wc .wx{margin:4px 0 0}
+.sview>.mkt{margin-bottom:12px}
+body.simple:not(.idea) #callCard{display:none}
+body.simple #callCard .rrbar,body.simple #callCard .en{display:none}
 .szl{font-size:12.5px;line-height:1.45;color:var(--muted);margin:2px 0 8px}
 .szl b{color:var(--text)} .szl.bad{color:var(--amber)}
 #wEditBox[hidden]{display:none}
@@ -756,10 +767,10 @@ function askConfirm(text){
    Profiles (local, optionally synced to Google via Firebase)
    ============================================================ */
 const COLORS = ['#97fce4','#f0b95a','#a78bfa','#ed7088','#50d2c1','#7cc4ff'];
-const DEF_SETTINGS = {lang:'en', account:1000, risk:1, maxLev:25, minScore:9, coin:'BTC', tf:'1h', favs:['BTC','ETH','SOL','HYPE'],
+const DEF_SETTINGS = {lang:'en', account:1000, risk:1, maxLev:25, minScore:11, coin:'BTC', tf:'1h', favs:['BTC','ETH','SOL','HYPE'],
   alerts:false, sound:true, scanMin:10, showVP:true, showZones:true, showEMA:true, showBox:true, aiKey:'',
   showInd:true, indOpen:false, showWhy:true, whyOpen:true, showCalc:true, showAI:true, uiScale:1, aiModel:'claude-haiku-5-5', aiNews:true, showPatterns:true, showMacro:true, adxMin:20};
-const DEF_AUTO = {on:false, risk:1, maxPos:3, dirCap:2, dayLoss:3, minScore:9, tf:'4h', every:15, v2:1, v3:1}; // honest research (4h walked on 1h candles): 4h >= 9, daily trend on your side, ADX >= 20, max 3 open, max 2 one way
+const DEF_AUTO = {on:false, risk:1, maxPos:3, dirCap:2, dayLoss:3, minScore:11, tf:'4h', every:15, v2:1, v3:1}; // Dec 2026 portfolio research (41 coins, 7 months): signals of 9-11 points averaged -0.04R, 11+ about +0.08R (not proven); 4h >= 11, daily trend on your side, ADX >= 20, max 3 open, max 2 one way
 function newPaper(bal){ bal = bal || 10000; return {start:bal, balance:bal, brackets:[], history:[], auto:{...DEF_AUTO}, created:Date.now()}; }
 let profiles = loadJSON('jv_profiles', null);
 function newProfile(name){
@@ -782,6 +793,7 @@ profiles.forEach(p => { p.settings = {...DEF_SETTINGS, ...(p.settings || {})}; p
   if(!p.settings.v2){ if(p.settings.minScore <= 8) p.settings.minScore = 9; p.settings.adxMin = 20; p.settings.v2 = 1; } // move old defaults to the researched ones
   if(oldAuto) p.paper.auto = {...p.paper.auto, tf:'4h+1h', minScore:9, maxPos:5, dayLoss:3, every:15, v2:1};
   if(oldV3) p.paper.auto = {...p.paper.auto, tf:'4h', maxPos:3, dirCap:2, v3:1}; // 1h had no edge once candles were simulated honestly
+  if(!p.settings.v5){ if(p.settings.minScore === 9) p.settings.minScore = 11; if(p.paper.auto.minScore === 9) p.paper.auto.minScore = 11; p.settings.v5 = 1; } // higher bar since Dec 24 2026
 });
 let activeId = loadJSON('jv_active', profiles[0].id);
 if(!profiles.some(p => p.id === activeId)) activeId = profiles[0].id;
@@ -835,7 +847,7 @@ const I18N = {
   profileName:['Profile name','Meno profilu'], language:['Language','Jazyk'], color:['Profile & app color','Farba profilu a appky'],
   maxLev:['Max leverage','Max. páka'], minScore:['VALID threshold (points)','Hranica pre VALID (body)'],
   adxMin:['Trend filter','Filter trendu'],
-  minScoreHint:['Higher threshold = fewer but cleaner setups. Default 9 (on 4h). On 1h the app adds +2 and on 15m +3, because lower timeframes are noisier. Trend filter ADX ≥ 20 = trade only when the market really trends (best in the research).','Vyššia hranica = menej, ale čistejších setupov. Predvolené 9 (na 4h). Na 1h appka pridá +2 a na 15m +3, lebo nižšie timeframy sú hlučnejšie. Filter trendu ADX ≥ 20 = obchoduj len pri skutočnom trende (najlepšie vo výskume).'],
+  minScoreHint:['Higher threshold = fewer but cleaner setups. Default 11 (on 4h). On 1h the app adds +2 and on 15m +3, because lower timeframes are noisier. Trend filter ADX ≥ 20 = trade only when the market really trends (best in the research).','Vyššia hranica = menej, ale čistejších setupov. Predvolené 11 (na 4h). Na 1h appka pridá +2 a na 15m +3, lebo nižšie timeframy sú hlučnejšie. Filter trendu ADX ≥ 20 = obchoduj len pri skutočnom trende (najlepšie vo výskume).'],
   sound:['Sound on alerts','Zvuk pri alertoch'], scanEvery:['Auto-scan interval','Interval auto-scanu'], enableNotif:['Allow notifications','Povoliť notifikácie'],
   alertsHint:['Alerts work while this page is open (also on the phone with the screen on).','Alerty fungujú, kým je stránka otvorená (aj na mobile so zapnutou obrazovkou).'],
   showZones:['Order blocks and FVG zones','Order bloky a FVG zóny'], showBox:['Position box (entry / SL / TP)','Box pozície (entry / SL / TP)'],
@@ -1587,7 +1599,7 @@ function multiTF(dir, entry){ // same direction judged on 1D, 4h and 1h with the
     const C = D[tf]; if(!C || C.length < 80) continue;
     try{
       const H = D[HTF[tf]] || resample(C, TFMS[HTF[tf]]);
-      const A = analyze(C, H, ctx, tf); A.btc = state.coin === 'BTC' ? null : state.btcBias;
+      const A = tf === '4h' ? testedA(C, state.coin) : analyze(C, H, ctx, tf); if(tf !== '4h') A.btc = state.coin === 'BTC' ? null : state.btcBias;
       const e = entry != null && Math.abs(entry / A.P - 1) < 0.3 ? entry : null;
       const plan = buildPlan(A, dir, {entry:e}), sc = scoreDir(A, dir, e ?? (plan.market ? null : plan.e1));
       rows.push({tf, call:composeCall(A, dir, sc, plan)});
@@ -1621,7 +1633,7 @@ document.addEventListener('click', e => {
 });
 const RAN_FRAC = 1; // share of the way from E1 to TP1 after which a call counts as already played out (backtest-tested)
 function composeCall(A, dir, sc, plan, coin){
-  const s = dir === 'long' ? 1 : -1, L = s > 0, thr = (+S().minScore || 9) + tfBonus(A.tf);
+  const s = dir === 'long' ? 1 : -1, L = s > 0, thr = (+S().minScore || 11) + tfBonus(A.tf);
   const score = sc.score, conf = Math.max(0, Math.min(100, score/16*100));
   let verdict, vclass;
   const adxMin = +S().adxMin || 0, trendOk = !adxMin || (A.ind.adx != null && A.ind.adx >= adxMin);
@@ -1629,16 +1641,17 @@ function composeCall(A, dir, sc, plan, coin){
   if(score >= thr && plan.rr2 >= 2 && trendOk && htfOk){ verdict = tr('TRADE IT', 'OBCHODUJ'); vclass = 'valid'; }
   else if(score >= thr - 3){ verdict = tr('WAIT', 'ČAKAJ'); vclass = 'watch'; }
   else { verdict = tr('NO TRADE', 'NEOBCHODUJ'); vclass = 'no'; }
-  const ran = s * (A.P - plan.e1) >= RAN_FRAC * s * (plan.tp1 - plan.e1); // the move from this entry already happened: not a plan any more
+  const px = midOf(coin || state.coin) ?? A.P; plan.dist = Math.abs(plan.e1 - px) / px * 100;
+  const ran = s * (px - plan.e1) >= RAN_FRAC * s * (plan.tp1 - plan.e1); // the move from this entry already happened: not a plan any more
   if(ran){ verdict = tr('MOVE ALREADY RAN', 'POHYB UŽ UTIEKOL'); vclass = 'no'; }
   // one plain sentence: what to do right now, with the actual numbers
-  const where = plan.market ? '' : tr(` (${plan.dist.toFixed(1)} % ${plan.e1 < A.P ? 'below' : 'above'} the price)`, ` (${plan.dist.toFixed(1)} % ${plan.e1 < A.P ? 'pod' : 'nad'} cenou)`);
+  const where = plan.market ? '' : tr(` (${plan.dist.toFixed(1)} % ${plan.e1 < px ? 'below' : 'above'} the price)`, ` (${plan.dist.toFixed(1)} % ${plan.e1 < px ? 'pod' : 'nad'} cenou)`);
   const vsub = {
     valid: plan.market
       ? tr(`<b>Enter now:</b> price is in the zone. Stop ${fmt(plan.sl)}, first target ${fmt(plan.tp1)}.`, `<b>Vstup teraz:</b> cena je v zóne. Stop ${fmt(plan.sl)}, prvý cieľ ${fmt(plan.tp1)}.`)
       : tr(`<b>Place a limit at ${fmt(plan.e1)}</b>${where} and wait for price to come to you. Stop ${fmt(plan.sl)}, first target ${fmt(plan.tp1)}.`, `<b>Zadaj limitku na ${fmt(plan.e1)}</b>${where} a počkaj, kým tam cena príde. Stop ${fmt(plan.sl)}, prvý cieľ ${fmt(plan.tp1)}.`),
     watch: tr(`<b>Don't enter yet.</b> Watch ${fmt(plan.e1)}${where}. Missing: ${'{MISSING}'}.`, `<b>Zatiaľ nevstupuj.</b> Sleduj ${fmt(plan.e1)}${where}. Chýba: ${'{MISSING}'}.`),
-    no: ran ? tr(`<b>Too late for this one.</b> The entry was ${fmt(plan.e1)} and price is already on the way to the targets. Don't chase it. The Scenarios below show what can come next.`, `<b>Na tento je už neskoro.</b> Vstup bol ${fmt(plan.e1)} a cena je už na ceste k cieľom. Nenaháňaj to. V Scenároch nižšie je, čo môže prísť ďalej.`)
+    no: ran ? tr(`<b>Too late for this one.</b> The entry was ${fmt(plan.e1)} and price is already on the way to the targets. Don't chase it. Scenarios show what can come next.`, `<b>Na tento je už neskoro.</b> Vstup bol ${fmt(plan.e1)} a cena je už na ceste k cieľom. Nenaháňaj to. Čo môže prísť ďalej, je v Scenároch.`)
       : tr('<b>Do nothing now.</b> No edge on this side. Sitting out is a position too.', '<b>Teraz nerob nič.</b> Na tejto strane nie je výhoda. Nečinnosť je tiež pozícia.')}[vclass];
   let risk = score >= thr + 2 ? 'low' : score >= thr - 1.5 ? 'mid' : 'high';
   if(A.htf.score * s <= -2) risk = 'high';
@@ -1666,6 +1679,12 @@ function composeCall(A, dir, sc, plan, coin){
   };
 }
 
+/* 4h calls use exactly what was backtested: the last 400 CLOSED candles, daily trend resampled from them, nothing untested added.
+   So Today, the chart, the server bot, Telegram and the backtest can never disagree about a setup. */
+function testedA(C, coin){
+  const done = C.at(-1).t + TFMS['4h'] > Date.now() ? C.slice(0, -1) : C, win = done.slice(-400);
+  const A = analyze(win, resample(win, TFMS['1d']), null, '4h'); A.name = coin; return A;
+}
 /* ============================================================
    App state + charts
    ============================================================ */
@@ -1784,7 +1803,7 @@ function fitChart(){ // last ~160 candles, price axis back to automatic
   rsiS.priceScale().applyOptions({autoScale:true});
 }
 function setIndicatorData(A){
-  const C = state.C, line = arr => C.map((c,i) => arr[i] != null ? {time:toTime(c.t), value:arr[i]} : {time:toTime(c.t)});
+  const C = state.C, cl = C.map(c => c.c); A = {E21:ema(cl, 21), E50:ema(cl, 50), E200:ema(cl, 200), R:rsi(cl)}; const line = arr => C.map((c,i) => arr[i] != null ? {time:toTime(c.t), value:arr[i]} : {time:toTime(c.t)});
   e21S.setData(line(A.E21)); e50S.setData(line(A.E50)); e200S.setData(line(A.E200)); rsiS.setData(line(A.R));
   const r = chart.timeScale().getVisibleLogicalRange(); if(r) rsiChart.timeScale().setVisibleLogicalRange(r);
 }
@@ -1831,7 +1850,7 @@ function keyLevels(A){
 }
 function levelsRow(A){
   const k = keyLevels(A), f = l => `<b>${fmt(l.p)}</b>${l.w >= 4 ? '💪' : ''}`;
-  return `<div class="kl"><span class="r">▲ ${tr('Resistance', 'Rezistencie')}: ${k.R.map(f).join(' · ') || '–'}</span><span class="s">▼ ${tr('Support', 'Supporty')}: ${k.S.map(f).join(' · ') || '–'}</span></div>`;
+  return `<div class="kl"><span class="r">▲ ${k.R.map(f).join(' · ') || '–'}</span><span class="s">▼ ${k.S.map(f).join(' · ') || '–'}</span></div>`;
 }
 const ov = $('#overlay'), octx = ov.getContext('2d');
 const hot = []; // hover areas: {x, y, w, h, key, prio}
@@ -2069,6 +2088,7 @@ document.addEventListener('scroll', hideTip, true);
 function renderCall(){
   const call = state.ideaCall || state.call, el = $('#callCard');
   if(!call){ el.innerHTML = `<div class="empty">${tr('No data','Žiadne dáta')}</div>`; return; }
+  document.body.classList.toggle('idea', !!state.ideaCall); // simple mode: the big call card only when you opened a plan
   const p = call.plan, long = call.dir === 'long';
   const reasons = call.reasons.map(r => `<li class="${r.w > 0 ? 'pos' : 'neg'}"><span class="ic">${r.w > 0 ? '✓' : '✕'}</span><span>${esc(r.txt)}</span><span class="w">${r.w > 0 ? '+' : ''}${r.w}</span></li>`).join('')
     || `<li class="neg"><span class="ic">✕</span><span>${tr('No confluence factor.','Žiadny konfluenčný faktor.')}</span></li>`;
@@ -2131,8 +2151,8 @@ function reliabilityNote(call){
     `<b>Track record:</b> on ${TFLABEL[call.tf]} these setups showed <b>no reliable edge</b> in an honest test. Use ${TFLABEL[call.tf]} for timing and take the trade only when 4h agrees.`,
     `<b>Ako dopadali:</b> na ${TFLABEL[call.tf]} tieto setupy v poctivom teste <b>nemali spoľahlivú výhodu</b>. ${TFLABEL[call.tf]} ber ako načasovanie a obchod ber, len keď súhlasí 4h.`)}</div>`;
   return `<div class="hint rel" style="margin:-2px 0 10px">📊 ${tr(
-    `<b>Track record of 4h calls</b> (7 months, ~40 coins, honest test): price reaches the entry in about <b>3 of 10</b> calls, so most of them are a plan to wait for, not a must-trade. When it fills, TP1 comes before the stop in <b>~47 %</b>. The small edge comes from trading with the daily trend, taking 50 % at TP1 and moving the stop to entry. On average about +0.1 R per trade, and buying at market instead of the limit was about 0 R. Expect long losing streaks.`,
-    `<b>Ako dopadali 4h calls</b> (7 mesiacov, ~40 coinov, poctivý test): cena sa dostane na vstup asi pri <b>3 z 10</b> callov, takže väčšina je plán na čakanie, nie obchod za každú cenu. Keď sa vstup vyplní, TP1 príde skôr ako stop v <b>~47 %</b>. Malú výhodu dáva obchodovanie s denným trendom, výber 50 % na TP1 a stop na vstup. V priemere asi +0,1 R na obchod a vstup za trhovú cenu namiesto limitky bol asi 0 R. Počítaj aj s dlhšími sériami strát.`)}</div>`;
+    `<b>Track record</b> (7 months, 41 coins, as a real account): signals with 11+ points made about <b>+0.08 R</b> per trade, but the uncertainty is large (−0.12 to +0.28). A small, unproven edge: keep the risk at 1 %.`,
+    `<b>Ako to dopadalo</b> (7 mesiacov, 41 coinov, ako na skutočnom účte): signály s 11+ bodmi zarobili asi <b>+0,08 R</b> na obchod, ale neistota je veľká (−0,12 až +0,28). Malá a nepotvrdená výhoda: riskuj 1 %.`)}</div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ask]'); if(!b) return;
@@ -2149,7 +2169,7 @@ function entryNote(call){
     : tr(`<b>LIMIT order</b> · price now ${fmt(now)}, Entry 1 is ${Math.abs(pct(p.e1, now)).toFixed(2)} % ${above ? 'higher' : 'lower'}. Place limit orders and wait.`,
          `<b>LIMIT príkaz</b> · cena teraz ${fmt(now)}, Entry 1 je o ${Math.abs(pct(p.e1, now)).toFixed(2)} % ${above ? 'vyššie' : 'nižšie'}. Daj limitky a čakaj.`);
   const rNote = (p.tp1Lvl === false || p.tp2Lvl === false) ? tr(' "·R" = target set by R multiple, no chart level there.', ' „·R“ = cieľ podľa násobku R, na grafe tam nie je level.') : '';
-  return `<div class="note" style="border-left-color:var(--text)">${txt}${rNote}</div>`;
+  return `<div class="note en" style="border-left-color:var(--text)">${txt}${rNote}</div>`;
 }
 function refreshPlanVisuals(){
   const call = state.ideaCall || state.call;
@@ -2205,7 +2225,7 @@ function renderInd(A, Ls, Ss){
     row('Volume profile', A.vp ? `POC ${fmt(A.vp.poc)}` : '–', A.vp ? sgn(A.P - A.vp.poc) : 0, A.vp ? `VA ${fmt(A.vp.val)} – ${fmt(A.vp.vah)}` : ''),
     row(tr('Chart pattern','Formácia'), A.cpH ? tr(PATNAME[A.cpH.type][0], PATNAME[A.cpH.type][1]) + ` (${TFLABEL[A.htfTf]})` : A.cp ? tr(PATNAME[A.cp.type][0], PATNAME[A.cp.type][1]) : '–', (A.cpH || A.cp) ? ((A.cpH || A.cp).broke || (A.cpH || A.cp).bias) : 0, (A.cpH || A.cp) ? ((A.cpH || A.cp).broke ? tr('breakout','prerazený') : tr('forming','tvorí sa')) : ''),
     row('Fibonacci', A.fib ? `GP ${fmt(Math.min(...A.fib.gp))}` : '–', A.fib ? (A.fib.up ? 1 : -1) : 0, A.fib ? (A.fib.up ? tr('impulse up','impulz hore') : tr('impulse down','impulz dole')) + ` · 0.886 ${fmt(A.fib.f886)}` : ''),
-    row('Funding', A.funding != null ? (A.funding*100).toFixed(4) + ' %' : '–', A.funding < 0 ? 1 : A.funding > 0.0001 ? -1 : 0, A.funding < 0 ? tr('shorts pay','shorty platia') : tr('longs pay','longy platia')),
+    row('Funding', ctxOf(state.coin)?.funding != null ? (ctxOf(state.coin).funding*100).toFixed(4) + ' %' : '–', ctxOf(state.coin)?.funding < 0 ? 1 : ctxOf(state.coin)?.funding > 0.0001 ? -1 : 0, ctxOf(state.coin)?.funding < 0 ? tr('shorts pay','shorty platia') : tr('longs pay','longy platia')),
   ];
   if(A.btc) rows.push(row(`BTC ${TFLABEL[A.htfTf]}`, trendW(A.btc.trend), A.btc.trend === 'bull' ? 1 : A.btc.trend === 'bear' ? -1 : 0, tr('filter for alts','filter pre alty')));
   $('#indCard').innerHTML = `<details class="fold" id="indFold"${S().indOpen ? ' open' : ''}><summary><h3><span><span class="chev">▸</span>${tr('Indicators','Ukazovatele')} (${TFLABEL[A.tf]})${tip('ind')}</span><span class="mono" style="text-transform:none;letter-spacing:0"><span class="up">L ${L.toFixed(1)}</span> · <span class="down">S ${Sh.toFixed(1)}</span></span></h3></summary><div class="indgrid">${rows.join('')}</div></details>`;
@@ -2277,9 +2297,8 @@ async function load(){
 }
 function runAnalysis(){
   if(!state.C.length) return;
-  const A = analyze(state.C, state.H, ctxOf(state.coin), state.tf);
-  A.btc = state.coin === 'BTC' ? null : state.btcBias;
-  A.mtf = state.mtf;
+  const A = state.tf === '4h' ? testedA(state.C, state.coin) : analyze(state.C, state.H, ctxOf(state.coin), state.tf);
+  if(state.tf !== '4h'){ A.btc = state.coin === 'BTC' ? null : state.btcBias; A.mtf = state.mtf; }
   state.A = A;
   const B = bestCall(A, state.forceDir), dir = B.dir;
   state.call = composeCall(A, dir, B.sc, B.plan);
@@ -2322,10 +2341,9 @@ function buildScenarios(A, coin){
 }
 function scenCond(x){
   const c = x.call, p = c.plan;
-  if(x.kind === 'ran') return tr(`The ${c.dir} from ${fmt(p.e1)} already ran towards its targets. Don't chase it.`, `${c.dir === 'long' ? 'Long' : 'Short'} z ${fmt(p.e1)} už bežal k cieľom. Nenaháňaj ho.`);
-  const pre = x.kind === 'fresh' ? tr('New plan from the current price (less tested, smaller size). ', 'Nový plán od aktuálnej ceny (menej otestovaný, menšia pozícia). ') : '';
-  if(c.vclass === 'valid') return pre + (p.market ? tr('Price is in the zone now.', 'Cena je teraz v zóne.') : tr(`Limit at ${fmt(p.e1)} (${p.dist.toFixed(1)} % away), wait for price to come.`, `Limitka na ${fmt(p.e1)} (${p.dist.toFixed(1)} % od ceny), počkaj, kým príde.`));
-  return pre + tr('If: ', 'Ak: ') + (c.conditions[0] || tr('more confluence', 'viac dôvodov')) + tr(` (${c.score.toFixed(1)} / ${c.thr} points)`, ` (${c.score.toFixed(1)} / ${c.thr} b.)`);
+  if(x.kind === 'ran') return tr(`Already ran from ${fmt(p.e1)}. Don't chase it.`, `Z ${fmt(p.e1)} už utiekol. Nenaháňaj ho.`);
+  if(c.vclass === 'valid') return callStatus(c).txt + (x.kind === 'fresh' ? tr('. Less tested plan: half size', '. Menej otestovaný plán: polovičná veľkosť') : '');
+  return (c.vclass === 'watch' ? tr('Not yet', 'Ešte nie') : tr('Nothing here now', 'Teraz nič')) + ': ' + shortCond(c) + '.';
 }
 /* position size for a plan: risk in $, leverage, and where an isolated position would be liquidated vs the stop */
 function sizeInfo(plan, coin){
@@ -2340,22 +2358,30 @@ function sizeInfo(plan, coin){
 }
 function sizeLine(plan, coin){
   const z = sizeInfo(plan, coin), q = z.qty >= 100 ? z.qty.toFixed(0) : z.qty.toPrecision(3);
-  return `<div class="szl ${z.ok ? '' : 'bad'}">📐 ${tr(`Risk ${fmtUsd(z.risk)}: <b>${q} ${esc(coin)}</b> (≈ ${fmtUsd(z.notional)}), leverage ${z.lev}x, margin ${fmtUsd(z.margin)}.`, `Riziko ${fmtUsd(z.risk)}: <b>${q} ${esc(coin)}</b> (≈ ${fmtUsd(z.notional)}), páka ${z.lev}x, marža ${fmtUsd(z.margin)}.`)}
-    ${z.ok ? tr(`Liquidation ~${fmt(z.liq)} ✅ well beyond the stop.`, `Likvidácia ~${fmt(z.liq)} ✅ je bezpečne za stopom.`) : tr(`⚠️ Liquidation ~${fmt(z.liq)} is too close to the stop, use max ${z.safeLev}x.`, `⚠️ Likvidácia ~${fmt(z.liq)} je príliš blízko stopu, daj max ${z.safeLev}x.`)}</div>`;
+  return `<div class="szl ${z.ok ? '' : 'bad'}">📐 <b>${q} ${esc(cname(coin))}</b> (${fmtUsd(z.notional)}) · ${z.lev}x · ${tr('margin', 'marža')} ${fmtUsd(z.margin)} · ${tr('risk', 'riziko')} ${fmtUsd(z.risk)}${z.ok ? '' : '<br>' + tr(`⚠️ Liquidation ${fmt(z.liq)} is too close to the stop, use max ${z.safeLev}x.`, `⚠️ Likvidácia ${fmt(z.liq)} je blízko stopu, daj max ${z.safeLev}x.`)}</div>`;
 }
-function szBar(){
-  return `<div class="szbar"><label>${tr('I risk $', 'Riskujem $')}<input id="szRisk" class="mono" inputmode="decimal" value="${+S().szRisk > 0 ? +S().szRisk : ''}" placeholder="${Math.max(5, Math.round(paperEquity() * 0.01))}"></label>
-    <label>${tr('Leverage', 'Páka')}<input id="szLev" class="mono" inputmode="numeric" value="${+S().szLev > 0 ? +S().szLev : ''}" placeholder="auto"></label></div>`;
+function szBar(k){
+  const lev = +S().szLev > 0 ? S().szLev + 'x' : 'auto', risk = +S().szRisk > 0 ? +S().szRisk : Math.max(5, Math.round(paperEquity() * 0.01));
+  return fold(k, `⚙️ ${tr('Risk per trade', 'Riziko na obchod')}: <b>${fmtUsd(risk)}</b> · ${tr('leverage', 'páka')} <b>${lev}</b>`, `<div class="szbar"><label>${tr('I risk $', 'Riskujem $')}<input id="szRisk" class="mono" inputmode="decimal" value="${+S().szRisk > 0 ? +S().szRisk : ''}" placeholder="${Math.max(5, Math.round(paperEquity() * 0.01))}"></label>
+    <label>${tr('Leverage', 'Páka')}<input id="szLev" class="mono" inputmode="numeric" value="${+S().szLev > 0 ? +S().szLev : ''}" placeholder="auto"></label></div>`);
 }
 document.addEventListener('change', e => {
   if(e.target.id !== 'szRisk' && e.target.id !== 'szLev') return;
-  S()[e.target.id] = Math.max(0, num(e.target.value) || 0); persist();
+  S()[e.target.id] = Math.max(0, num(e.target.value) || 0); persist(); e.target.blur();
   renderScenarios(); if(document.body.dataset.view === 'home') renderHome();
 });
-const foldCls = k => (S().fold || {})[k] ? 'folded' : '';
+const FOLD_DEF = {liq:true, whale:true, big:true}; // context cards start closed: one line is enough, tap for the rest
+const isFolded = k => (S().fold2 || {})[k] ?? !!FOLD_DEF[k];
+const foldCls = k => isFolded(k) ? 'folded' : '';
+const openF = {}; // <details> that stay open when a screen re-renders
+const fold = (k, title, body, def) => `<details class="fd" data-fk="${k}"${(openF[k] ?? def) ? ' open' : ''}><summary>${title}</summary><div>${body}</div></details>`;
+document.addEventListener('toggle', e => { const k = e.target.dataset?.fk; if(k) openF[k] = e.target.open; }, true);
+const typing = el => el.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName); // never redraw under the user's fingers
+const shortCond = c => esc((c.conditions[0] || tr('more confluence', 'viac dôvodov')).split(' (')[0]);
+const API_BASE = /vercel\.app$/.test(location.hostname) ? '' : 'https://jarvis-ecru-mu-12.vercel.app';
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-fold]'); if(!t || e.target.closest('button,input,a')) return;
-  const k = t.dataset.fold, f = S().fold ||= {}; f[k] = !f[k]; persist();
+  const k = t.dataset.fold, f = S().fold2 ||= {}; f[k] = !isFolded(k); persist();
   t.closest('.card')?.classList.toggle('folded', !!f[k]);
 });
 function renderScenarios(){
@@ -2367,13 +2393,18 @@ function renderScenarios(){
   const lq = state.liq && state.liq.coin === state.coin ? state.liq : null, mag = lq ? [lq.topS, lq.topL].filter(Boolean) : [];
   el.className = 'card ' + foldCls('scen');
   el.innerHTML = `<h3 data-fold="scen"><span>🧭 ${tr('Scenarios', 'Scenáre')} · ${esc(cname(state.coin))} ${TFLABEL[A.tf]}</span><span class="chev">▾</span></h3>
-    ${levelsRow(A)}${macroWarn()}<div class="fbody">${szBar()}<div class="hint" style="margin:-4px 0 10px">${tr('Both directions at once, the best one first (setup strength and reward-to-risk). If nothing fits now, these are the plans waiting for price. Tap one to see it on the chart.', 'Oba smery naraz, najlepší hore (sila setupu a pomer zisk/riziko). Keď teraz nič nesedí, toto sú plány, ktoré čakajú na cenu. Ťukni a ukáže sa na grafe.')}</div>
-    ${state.scen.map((x, i) => { const c = x.call, p = c.plan; return `<div class="scn ${x.kind === 'ran' ? 'ran' : ''}" data-scen="${i}" style="cursor:pointer">
-      <div class="scn-h"><span class="badge ${c.dir}">${c.dir === 'long' ? 'LONG' : 'SHORT'}</span>${tag(x)}${x.kind === 'fresh' ? `<span class="pill watch">${tr('new plan', 'nový plán')}</span>` : ''}<span class="k">${c.score.toFixed(1)} / ${c.thr}</span></div>
+    ${macroWarn()}${levelsRow(A)}<div class="fbody">
+    ${state.scen.map((x, i) => { const c = x.call, p = c.plan; if(x.kind === 'ran' && state.scen.length > 2) return ''; return `<div class="scn ${x.kind === 'ran' ? 'ran' : ''}" data-scen="${i}" style="cursor:pointer">
+      <div class="scn-h"><span class="badge ${c.dir}">${c.dir === 'long' ? 'LONG' : 'SHORT'}</span>${tag(x)}<span class="k">${c.score.toFixed(1)} / ${c.thr}</span></div>
       <div class="scn-if">${cond(x)}</div>
-      ${x.kind === 'ran' ? '' : `<div class="sc-lv">${lv('Entry', fmt(p.e1))}${lv('Stop', fmt(p.sl), 'stp')}${lv('TP1 / TP2', fmt(p.tp1) + ' / ' + fmt(p.tp2), 'tgt')}${lv('R:R', p.rr1.toFixed(1) + ' / ' + p.rr2.toFixed(1))}</div>${sizeLine(p, c.coin)}<button class="btn sm" data-scalert="${i}">🔔 ${tr('Alert me at', 'Upozorni ma na')} ${fmt(p.e1)}</button>`}</div>`; }).join('')}
-    </div>${mag.length ? `<div class="hint">🧲 ${tr('Liquidity magnets', 'Magnety likvidity')}: ${mag.map(m => `${m.side === 's' ? tr('shorts liq.', 'likv. shortov') : tr('longs liq.', 'likv. longov')} ${fmt(m.px)}`).join(' · ')}</div>` : ''}`;
+      ${c.vclass !== 'valid' ? '' : `<div class="sc-lv">${lv(tr('Entry', 'Vstup'), fmt(p.e1))}${lv('Stop', fmt(p.sl), 'stp')}${lv(tr('Targets', 'Ciele'), fmt(p.tp1) + ' ' + fmt(p.tp2), 'tgt')}${lv('R:R', p.rr2.toFixed(1))}</div>${sizeLine(p, c.coin)}<div class="sc-btn"><button class="btn" data-scalert="${i}">🔔 ${tr('Alert', 'Upozorni')}</button><button class="btn" data-scdemo="${i}">🧪 Demo</button><button class="btn fill" data-sclive="${i}">💰 ${tr('Trade', 'Obchodovať')}</button></div>`}</div>`; }).join('')}
+    ${state.scen.some(x => x.call.vclass === 'valid') ? szBar('szc') : ''}</div>`;
 }
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-scdemo],[data-sclive]'); if(!t || !state.scen) return;
+  e.stopImmediatePropagation(); const x = state.scen[+(t.dataset.scdemo ?? t.dataset.sclive)]; if(!x) return;
+  if(t.dataset.sclive != null) liveTradeCall(x.call); else if(openPaper(x.call, 'manual')) toast(tr('Demo trade opened. See it in Mine.', 'Demo obchod otvorený. Nájdeš ho v Moje.'));
+});
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-scalert]');
   if(a && state.scen){ const x = state.scen[+a.dataset.scalert]; if(x) addPriceAlert(state.coin, x.call.plan.e1, `${x.call.dir.toUpperCase()} ${TFLABEL[x.call.tf]}: E1 ${fmt(x.call.plan.e1)} · SL ${fmt(x.call.plan.sl)} · TP2 ${fmt(x.call.plan.tp2)}`); return; }
@@ -2469,7 +2500,7 @@ function renderLiqCard(){
     </div>
     <div class="sub" style="margin-top:0">${tr('Where liquidations sit (estimate)', 'Kde ležia likvidácie (odhad)')}</div>
     <div class="lq-lad">${lad}</div>
-    <div class="hint" style="margin-top:8px">${tr('Teal above = shorts that would be liquidated, red below = longs. When price reaches a cluster, the move often speeds up (forced closes). In our backtest, the side with more liquidity did NOT reliably predict where price goes next, so use it for targets and stops, not for direction. 🧱 = biggest real order-book wall. The clusters are an estimate from volume and typical leverage over the last ~12 days, because nobody publishes other traders positions.', 'Tyrkysové hore = shorty, ktoré by sa likvidovali, červené dole = longy. Keď cena príde k zhluku, pohyb sa často zrýchli (nútené zatváranie). V našom backteste strana s viac likviditami NEurčovala spoľahlivo, kam cena pôjde, takže to používaj na ciele a stopy, nie na smer. 🧱 = najväčšia skutočná stena v knihe príkazov. Zhluky sú odhad z objemu a typických pák za posledných ~12 dní, lebo pozície ostatných nikto nezverejňuje.')}${q.oiChg ? '' : ' ' + tr('Open-interest change appears after the app has been open a few hours.', 'Zmena open interestu sa ukáže, keď appka pobeží aspoň pár hodín.')}</div></div>`;
+    <div class="hint" style="margin-top:8px">${tr('Estimate. Good for targets and stops, not for direction (tested). 🧱 = biggest order-book wall.', 'Odhad. Hodí sa na ciele a stopy, nie na smer (otestované). 🧱 = najväčšia stena v knihe príkazov.')}</div></div>`;
   $('#liqRefresh').onclick = () => renderLiq(true);
   // strongest cluster on each side as a faint line on the chart
   (state.liqLines || []).forEach(l => { try{ cSeries.removePriceLine(l); }catch(e){} }); state.liqLines = [];
@@ -2527,7 +2558,7 @@ function renderWhales(){
     <div class="lq-kv wh">${side('long', 'up')}${side('short', 'down')}</div>
     <div class="sub" style="margin-top:0">${tr('Biggest positions', 'Najväčšie pozície')}</div>
     ${c.top.slice(0, 5).map(p => `<div class="wh-row"><span>#${p.rank} <span class="badge ${p.side}">${p.side === 'long' ? 'L' : 'S'}</span> ${fmtUsd(p.usd)}</span><span class="muted">@ ${fmt(p.entry)}${p.lev ? ' · ' + p.lev + 'x' : ''}</span><span class="${p.upnl >= 0 ? 'up' : 'down'}">${fmtUsd(p.upnl, true)}</span></div>`).join('')}
-    <div class="hint" style="margin-top:8px">${tr(`The ${whales.traders} traders with the biggest profit this month (at least $1M all-time profit, no market makers), read live from Hyperliquid. This cannot be backtested (the exchange keeps no history of positions), so use it as context, not as a signal. Big profitable positions can also flip: when they take profit, price often bounces the other way.`, `${whales.traders} traderov s najväčším ziskom za mesiac (aspoň 1 M $ zisku celkovo, bez market makerov), načítané naživo z Hyperliquidu. Nedá sa to spätne otestovať (burza neukladá históriu pozícií), takže to ber ako kontext, nie signál. Veľké ziskové pozície sa vedia aj otočiť: keď vyberajú zisk, cena sa často odrazí opačne.`)} ${tr('Updated', 'Aktualizované')} ${new Date(whales.updated).toLocaleTimeString(LANG === 'sk' ? 'sk-SK' : 'en-GB', {hour:'2-digit', minute:'2-digit'})}.</div></div>`;
+    <div class="hint" style="margin-top:8px">${tr(`Top ${whales.traders} traders by profit this month, live. Context, not a signal.`, `Top ${whales.traders} traderov podľa zisku za mesiac, naživo. Kontext, nie signál.`)}</div></div>`;
 }
 /* ---- big levels from the weekly chart: where traders look in long trends. Tested on 12 coins 2020-2026:
    price did NOT bounce or hold there more often than at the same levels moved 3-6 %, so they are a map, not a signal ---- */
@@ -2557,24 +2588,24 @@ async function loadBig(coin = state.coin){
 function renderBig(){
   const el = $('#bigCard'); if(!el) return; const coin = state.coin, b = big[coin];
   el.className = 'card ' + foldCls('big');
-  const head = `<h3 data-fold="big"><span>🗺️ ${tr('Big levels (weekly)', 'Veľké hladiny (týždenný graf)')} · ${esc(cname(coin))}</span><span class="chev">▾</span></h3>`;
+  const head = `<h3 data-fold="big"><span>🗺️ ${tr('Big levels', 'Veľké hladiny')} · ${esc(cname(coin))}</span><span class="chev">▾</span></h3>`;
   if(!b) { el.innerHTML = head + `<div class="fbody"><div class="hint"><span class="spin"></span></div></div>`; return; }
   if(b.err){ el.innerHTML = head + `<div class="fbody"><div class="hint">⚠️ ${esc(b.err)}</div></div>`; return; }
-  const row = x => `<div class="prow"><span><b>${fmt(x.px)}</b> <span class="muted">${((x.px / b.P - 1) * 100).toFixed(1)} %</span></span><span class="p2" style="margin:0">${esc(x.k)}${x.n > 1 ? ' ⭐' : ''}</span></div>`;
+  const nm = {'weekly low':'týždenné dno', 'weekly high':'týždenný vrchol'}, kTxt = k => LANG === 'sk' ? k.replace(/weekly (low|high)/g, m => nm[m]) : k.replace(/týždenn(é dno|ý vrchol)/g, m => m === 'týždenné dno' ? 'weekly low' : 'weekly high');
+  const row = x => `<div class="prow"><span><b>${fmt(x.px)}</b> <span class="muted">${((x.px / b.P - 1) * 100).toFixed(1)} %</span></span><span class="p2" style="margin:0">${esc([...new Set(kTxt(x.k).split(' + '))].join(' + '))}${x.n > 1 ? ' ⭐' : ''}</span></div>`;
   // "what if" paths: the level ladder in both directions, the side with the daily trend first
-  const A = state.A && state.coin === coin ? state.A : null, tS = A?.htf?.score ?? 0, P = midOf(coin) ?? b.P, up = b.above, dn = b.below;
+  const A = state.A && state.coin === coin ? state.A : null, tS = A?.htf?.score ?? 0, P = midOf(coin) ?? b.P, up = b.above.filter(x => x.px > P), dn = b.below.filter(x => x.px < P);
   const pct = x => ((x / P - 1) * 100).toFixed(1) + ' %';
   const upTxt = up.length ? tr(`<b>Up:</b> a 4h close above <b>${fmt(up[0].px)}</b> (${pct(up[0].px)}) opens the way to ${up.slice(1, 3).map(x => '<b>' + fmt(x.px) + '</b>').join(', then ') || tr('the next highs', 'ďalšie maximá')}.`, `<b>Hore:</b> 4h zatvorenie nad <b>${fmt(up[0].px)}</b> (${pct(up[0].px)}) otvára cestu na ${up.slice(1, 3).map(x => '<b>' + fmt(x.px) + '</b>').join(', potom ') || 'ďalšie maximá'}.`) : '';
   const dnTxt = dn.length ? tr(`<b>Down:</b> a 4h close below <b>${fmt(dn[0].px)}</b> (${pct(dn[0].px)}) opens the way to ${dn.slice(1, 3).map(x => '<b>' + fmt(x.px) + '</b>').join(', then ') || tr('lower prices', 'nižšie ceny')}.`, `<b>Dole:</b> 4h zatvorenie pod <b>${fmt(dn[0].px)}</b> (${pct(dn[0].px)}) otvára cestu na ${dn.slice(1, 3).map(x => '<b>' + fmt(x.px) + '</b>').join(', potom ') || 'nižšie ceny'}.`) : '';
-  const range = up.length && dn.length ? tr(`<b>Between:</b> as long as price stays between ${fmt(dn[0].px)} and ${fmt(up[0].px)}, expect chop. That is no man's land, entries there have the worst R:R.`, `<b>Medzi:</b> kým je cena medzi ${fmt(dn[0].px)} a ${fmt(up[0].px)}, čakaj skôr pílenie. To je územie nikoho, vstupy tam majú najhoršie RR.`) : '';
-  const tag = s => tS * s >= 2 ? ` <span class="pill filled">${tr('with the daily trend', 'v smere denného trendu')}</span>` : tS * s <= -2 ? ` <span class="pill open">${tr('against the trend, less likely', 'proti trendu, menej pravdepodobné')}</span>` : '';
+  const tag = s => tS * s >= 2 ? ` <span class="pill filled">${tr('with the trend', 'v smere trendu')}</span>` : tS * s <= -2 ? ` <span class="pill open">${tr('against the trend', 'proti trendu')}</span>` : '';
   const paths = [[tS >= 0 ? 1 : -1], [tS >= 0 ? -1 : 1]].map(([s]) => s > 0 ? (upTxt ? `<div class="note">🟢 ${upTxt}${tag(1)}</div>` : '') : (dnTxt ? `<div class="note">🔴 ${dnTxt}${tag(-1)}</div>` : '')).join('');
-  el.innerHTML = head + `<div class="fbody">
-    <div class="sub">${tr('What if', 'Čo ak')}</div>${paths}${range ? `<div class="note">↔️ ${range}</div>` : ''}
-    <p class="hint" style="margin-top:4px">${tr('A map of paths, not a forecast. The tested trade plan is in Scenarios above.', 'Mapa možných ciest, nie predpoveď. Otestovaný obchodný plán je vyššie v Scenároch.')}</p>
-    <div class="sub">${tr('Above (resistance)', 'Nad cenou (odpor)')}</div>${b.above.map(row).join('') || `<div class="hint">${tr('Nothing within 35 %. All-time high', 'Nič do 35 %. Historické maximum')} ${fmt(b.ath)}</div>`}
-    <div class="sub">${tr('Below (support)', 'Pod cenou (podpora)')}</div>${b.below.map(row).join('') || `<div class="hint">–</div>`}
-    <p class="hint">${tr('Where traders look in a long trend: old weekly lows/highs, Fibonacci of the last big move, the 200-week average, prices where most volume traded. ⭐ = several meet. Honest test (12 coins, 2020-2026): price did not bounce or hold at these levels more often than at the same levels shifted by 3-6 %. Use them as a map for targets and stops, not as a reason to buy or sell.', 'Kde sa traderi pozerajú v dlhom trende: staré týždenné dná/vrcholy, Fibonacci posledného veľkého pohybu, 200-týždňový priemer, ceny s najväčším objemom. ⭐ = stretáva sa ich viac. Poctivý test (12 coinov, 2020-2026): cena sa na týchto hladinách neodrážala ani ich nedržala častejšie ako na tých istých hladinách posunutých o 3-6 %. Ber ich ako mapu pre ciele a stopy, nie ako dôvod kúpiť alebo predať.')} ${b.years} ${tr('years of data.', 'rokov dát.')}</p></div>`;
+  const sum = (a, s) => a.slice(0, 3).map(x => `<b>${fmt(x.px)}</b>${x.n > 1 ? '⭐' : ''}`).join(' · ') || s;
+  el.innerHTML = head + `<div class="kl"><span class="r">▲ ${sum(up, 'ATH ' + fmt(b.ath))}</span><span class="s">▼ ${sum(dn, '–')}</span></div><div class="fbody">
+    <div class="sub">${tr('What if', 'Čo ak')}</div>${paths}
+    <div class="sub">${tr('Above', 'Nad cenou')}</div>${up.map(row).join('') || `<div class="hint">ATH ${fmt(b.ath)}</div>`}
+    <div class="sub">${tr('Below', 'Pod cenou')}</div>${dn.map(row).join('') || '<div class="hint">–</div>'}
+    <p class="hint">${tr('⭐ = several levels meet. A map for targets and stops: in our test price did not bounce here more often than elsewhere.', '⭐ = stretáva sa viac hladín. Mapa na ciele a stopy: v našom teste sa tu cena neodrážala častejšie ako inde.')}</p></div>`;
 }
 async function refreshWhales(force){ renderWhales(); await loadWhales(force); renderWhales(); if(document.body.dataset.view === 'home') renderHome(); }
 setInterval(() => { if(!document.hidden) refreshWhales(); }, 5 * 60000);
@@ -2635,7 +2666,7 @@ function checkIdea(){
   state.ideaActive = state.coin;
   refreshPlanVisuals();
   const other = scoreDir(A, dir === 'long' ? 'short' : 'long');
-  const pos = sc.reasons.filter(r => r.w > 0), neg = sc.reasons.filter(r => r.w <= 0), thr = (+S().minScore || 9) + tfBonus(A.tf); // same bar as the call card (1h needs more)
+  const pos = sc.reasons.filter(r => r.w > 0), neg = sc.reasons.filter(r => r.w <= 0), thr = (+S().minScore || 11) + tfBonus(A.tf); // same bar as the call card (1h needs more)
   let head;
   if(sc.score >= thr) head = tr(`✅ <b>It checks out.</b> ${sc.score.toFixed(1)} confluence points. The technicals back you.`, `✅ <b>Sedí to.</b> ${sc.score.toFixed(1)} bodov konfluencie. Technika ťa podporuje.`);
   else if(sc.score >= thr - 3) head = tr(`🟡 <b>Partly.</b> ${sc.score.toFixed(1)} points: there is something, but it needs confirmation.`, `🟡 <b>Čiastočne.</b> ${sc.score.toFixed(1)} bodu: niečo tam je, ale chýba potvrdenie.`);
@@ -2665,8 +2696,8 @@ async function scanCalls(tf, n, onRow, onProgress, cat = ''){
     try{
       const C = await fetchCandles(c.name, tf, 500, undefined, {bulk:true});
       if(C.length >= 80){
-        const A = analyze(C, resample(C, TFMS[HTF[tf]]), c, tf);
-        A.btc = c.name === 'BTC' ? null : btcB;
+        const A = tf === '4h' ? testedA(C, c.name) : analyze(C, resample(C, TFMS[HTF[tf]]), c, tf);
+        if(tf !== '4h') A.btc = c.name === 'BTC' ? null : btcB;
         const B = bestCall(A);
         rows.push(composeCall(A, B.dir, B.sc, B.plan, c.name));
         if(onRow) onRow(rows);
@@ -3201,7 +3232,7 @@ function loadAutoUI(){
   $('#aMin').value = a.minScore; $('#aTf').value = a.tf; $('#aEvery').value = String(a.every); $('#aLive').checked = !!a.liveTestnet;
 }
 $('#aPreset').onclick = () => { // research-backed settings
-  const a = PP().auto; Object.assign(a, {risk:1, maxPos:3, dirCap:2, dayLoss:3, minScore:9, tf:'4h', every:15});
+  const a = PP().auto; Object.assign(a, {risk:1, maxPos:3, dirCap:2, dayLoss:3, minScore:11, tf:'4h', every:15});
   loadAutoUI(); persist(); if(a.on) setAuto(true);
   toast(tr('Recommended autopilot settings applied', 'Nastavené odporúčané hodnoty autopilota'));
 };
@@ -3211,7 +3242,7 @@ $('#autoBox').addEventListener('change', e => {
   a.risk = Math.max(0.1, Math.min(5, num($('#aRisk').value) || 0.5));
   a.maxPos = Math.max(1, Math.min(10, Math.round(num($('#aMax').value) || 3)));
   a.dayLoss = Math.max(0.5, Math.min(20, num($('#aDay').value) || 2));
-  a.minScore = Math.max(5, Math.min(16, num($('#aMin').value) || 9));
+  a.minScore = Math.max(5, Math.min(16, num($('#aMin').value) || 11));
   a.tf = $('#aTf').value; a.every = +$('#aEvery').value;
   if($('#aLive').checked && hlCfg().net !== 'testnet'){ $('#aLive').checked = false; toast(tr('Mainnet is locked for the autopilot. Switch Settings → Hyperliquid to Testnet.', 'Mainnet je pre autopilota zamknutý. Prepni Nastavenia → Hyperliquid na Testnet.')); }
   else if($('#aLive').checked && !(hlCfg().addr && hlCfg().key)){ $('#aLive').checked = false; toast(tr('Connect Hyperliquid in Settings first.', 'Najprv pripoj Hyperliquid v nastaveniach.')); }
@@ -3688,7 +3719,7 @@ function renderGoal(){
     <div class="hint" style="margin-top:6px">${btLast.n < 300 ? tr('⚠️ Few coins in this test: run Top 30 for a realistic number of trades per month. ','⚠️ V teste je málo coinov: pusti Top 30 pre reálny počet obchodov za mesiac. ') : ''}${tr('"Stable every month" does not exist in trading: even a good system has losing months. Never risk money you need, and start smaller than the table says.','„Stabilne každý mesiac“ v tradingu neexistuje: aj dobrý systém má stratové mesiace. Nikdy neriskuj peniaze, ktoré potrebuješ, a začni menším účtom, než ukazuje tabuľka.')}</div>`;
 }
 document.addEventListener('change', e => { if(e.target.id === 'btTarget') renderGoal(); });
-$('#btTf').onchange = () => { $('#btMin').value = (+S().minScore || 9) + tfBonus($('#btTf').value); };
+$('#btTf').onchange = () => { $('#btMin').value = (+S().minScore || 11) + tfBonus($('#btTf').value); };
 $('#btRun').onclick = () => runBacktest();
 $('#btStop').onclick = () => { btAbort = true; };
 $('#btCoins').addEventListener('click', e => { const r = e.target.closest('tr[data-coin]'); if(r) setCoin(r.dataset.coin); });
@@ -4195,62 +4226,56 @@ async function loadBtcDay(){
   try{ const H = await fetchCandles('BTC', '1d', 300); const b = htfBias(H); btcDay = {score:b.score, text:biasText(b), t:Date.now()}; if(document.body.dataset.view === 'home') renderHome(); }catch(e){ console.warn('btc day', e); }
 }
 function callStatus(c){ // what to do with this call right now, in plain words
-  const p = c.plan, L = c.dir === 'long', m = midOf(c.coin) ?? c.price;
-  if(L ? m >= p.tp1 : m <= p.tp1){ const d = Math.abs(p.e1 - m) / m * 100; return {cls:'wait', far:true, txt:tr(`Far entry: waits for a pullback to ${fmt(p.e1)} (${d.toFixed(1)} % ${p.e1 < m ? 'lower' : 'higher'}). Only as a limit order.`, `Ďaleký vstup: čaká na návrat na ${fmt(p.e1)} (o ${d.toFixed(1)} % ${p.e1 < m ? 'nižšie' : 'vyššie'}). Len ako limitka.`)}; }
-  const inZone = L ? m <= p.e1 : m >= p.e1;
-  if(p.market || inZone) return {cls:'go', txt:tr(`Price is in the zone now (${fmt(m)}). You can enter.`, `Cena je teraz v zóne (${fmt(m)}). Môžeš vstúpiť.`)};
-  const d = Math.abs(p.e1 - m) / m * 100;
-  return {cls:'wait', txt:tr(`Waiting for ${fmt(p.e1)} (${d.toFixed(1)} % ${p.e1 < m ? 'lower' : 'higher'}). Place a limit order and wait.`, `Čaká sa na ${fmt(p.e1)} (o ${d.toFixed(1)} % ${p.e1 < m ? 'nižšie' : 'vyššie'}). Zadaj limitku a čakaj.`)};
+  const p = c.plan, L = c.dir === 'long', s = L ? 1 : -1, m = midOf(c.coin) ?? c.price, d = Math.abs(p.e1 - m) / m * 100;
+  const lim = tr(`Limit at ${fmt(p.e1)}, ${d.toFixed(1)} % ${p.e1 < m ? 'lower' : 'higher'}`, `Limitka na ${fmt(p.e1)}, o ${d.toFixed(1)} % ${p.e1 < m ? 'nižšie' : 'vyššie'}`);
+  if(s * (m - p.tp1) >= 0) return {cls:'wait', far:true, d, txt:lim};
+  if(s * (m - p.sl) <= 0) return {cls:'gone', far:true, dead:true, d, txt:tr('Price is past the stop. Plan is dead.', 'Cena je za stopom. Plán padol.')};
+  if(s * (m - p.e1) / p.e1 <= (p.market ? 0.003 : 0)) return {cls:'go', d:0, txt:tr('Price is in the zone, entry is now', 'Cena je v zóne, vstup je teraz')};
+  return {cls:'wait', d, far:d > 4, txt:lim};
 }
 const shortWhy = c => c.reasons.filter(r => r.w > 0).slice(0, 2).map(r => esc(r.txt.split(':')[0])).join(' · ');
 let homeCalls = [];
 function renderHome(){
-  const el = $('#sHome'); if(!el) return;
+  const el = $('#sHome'); if(!el || typing(el)) return;
   const sc = scanCache['4h'], rows = sc?.rows || [];
   const order = {go:0, wait:1}; // tested trades first (in the zone, then nearest); far pullback plans separately (the bot skips them)
-  const valid = rows.filter(r => r.vclass === 'valid').map(c => ({c, st:callStatus(c)}));
+  const valid = rows.filter(r => r.vclass === 'valid').map(c => ({c, st:callStatus(c)})).filter(x => !x.st.dead);
   const near = valid.filter(x => !x.st.far).sort((a, b) => order[a.st.cls] - order[b.st.cls] || a.c.plan.dist - b.c.plan.dist), far = valid.filter(x => x.st.far).sort((a, b) => a.c.plan.dist - b.c.plan.dist);
   const xs = scanCache['4h_xyz'], xValid = (xs?.rows || []).filter(r => r.vclass === 'valid' && !callStatus(r).far).sort((a, b) => a.plan.dist - b.plan.dist);
-  homeCalls = [...near.map(x => x.c), ...xValid];
+  homeCalls = [...near.map(x => x.c), ...far.map(x => x.c), ...xValid];
   const watch = rows.filter(r => r.vclass === 'watch').sort((a, b) => (b.score - b.thr) - (a.score - a.thr)).slice(0, 3);
-  const hr = new Date().getHours(), hi = hr < 10 ? tr('Good morning', 'Dobré ráno') : hr < 18 ? tr('Hello', 'Ahoj') : tr('Good evening', 'Dobrý večer');
   const b = btcDay, mk = !b ? `<span class="spin"></span> ${tr('Reading the market…', 'Čítam trh…')}`
-    : b.score >= 2 ? tr(`<b>Bitcoin is in an uptrend</b> on the daily chart. Longs have the wind at their back today.`, `<b>Bitcoin je na dennom grafe v uptrende.</b> Longy majú dnes vietor v chrbte.`)
-    : b.score <= -2 ? tr(`<b>Bitcoin is in a downtrend</b> on the daily chart. Shorts have the wind at their back, be careful with longs.`, `<b>Bitcoin je na dennom grafe v downtrende.</b> Shorty majú vietor v chrbte, s longami opatrne.`)
-    : tr(`<b>Bitcoin is moving sideways</b> on the daily chart. Fewer clean trades, more patience.`, `<b>Bitcoin ide na dennom grafe do strany.</b> Menej čistých obchodov, viac trpezlivosti.`);
+    : b.score >= 2 ? tr('<b>Market is going up.</b> Prefer longs.', '<b>Trh ide hore.</b> Radšej longy.')
+    : b.score <= -2 ? tr('<b>Market is going down.</b> Prefer shorts, careful with longs.', '<b>Trh ide dole.</b> Radšej shorty, s longami opatrne.')
+    : tr('<b>Market is sideways.</b> Fewer good trades, be patient.', '<b>Trh ide do strany.</b> Menej dobrých obchodov, trpezlivosť.');
   const icon = !b ? '🧭' : b.score >= 2 ? '📈' : b.score <= -2 ? '📉' : '↔️';
   const card = (c, i) => { const p = c.plan, st = callStatus(c); return `<div class="sc">
-      <div class="sc-top"><span class="coin">${esc(cname(c.coin))}</span><span class="badge ${c.dir}">${c.dir === 'long' ? 'LONG' : 'SHORT'}</span><span class="tfl">4h · ${c.score.toFixed(1)} ${tr('pts', 'b.')} · RR ${p.rr2.toFixed(1)}</span></div>
+      <div class="sc-top"><span class="coin">${esc(cname(c.coin))}</span><span class="badge ${c.dir}">${c.dir === 'long' ? 'LONG' : 'SHORT'}</span><span class="tfl">RR ${p.rr2.toFixed(1)}</span></div>
       <div class="sc-st ${st.cls}">${st.txt}</div>
       <div class="sc-lv"><div><small>${tr('Entry', 'Vstup')}</small><span>${fmt(p.e1)}</span></div><div class="stp"><small>Stop</small><span>${fmt(p.sl)}</span></div><div class="tgt"><small>${tr('Target 1', 'Cieľ 1')}</small><span>${fmt(p.tp1)}</span></div><div class="tgt"><small>${tr('Target 2', 'Cieľ 2')}</small><span>${fmt(p.tp2)}</span></div></div>
-      <div class="sc-why">${tr('Why', 'Prečo')}: ${shortWhy(c) || '–'}</div>
       <div class="sc-btn"><button class="btn" data-hchart="${i}">📈 ${tr('Chart', 'Graf')}</button><button class="btn" data-hdemo="${i}">🧪 Demo</button><button class="btn fill" data-hlive="${i}">💰 ${tr('Trade', 'Obchodovať')}</button></div>
+      ${fold('why-' + c.coin, tr('Size and reasons', 'Veľkosť a dôvody'), sizeLine(p, c.coin) + `<div class="sc-why">✓ ${shortWhy(c) || '–'}</div>` + (whaleLine(c.coin) ? `<div class="wx">${whaleLine(c.coin)}</div>` : ''))}
     </div>`; };
+  const nF = near.length, nX = nF + far.length;
+  const watchCoins = watchList(), almost = watch.filter(c => !watchCoins.includes(c.coin));
+  const pos = guardAddr() ? guardHtml() : '';
   el.innerHTML = `
-    <div class="sv-h">${hi} 👋</div>
-    <p class="sv-sub">${tr('Here is what J.A.R.V.I.S. sees on the 30 biggest coins (4h, the tested setup).', 'Toto vidí J.A.R.V.I.S. na 30 najväčších coinoch (4h, otestovaný setup).')}</p>
     <div class="mkt"><span class="ic">${icon}</span><div>${mk}</div></div>
     ${macroWarn()}
-    ${guardHtml()}
+    ${pos}
     ${watchHtml()}
-    <div class="sv-sec"><span>🎯 ${tr('Trades for today', 'Obchody na dnes')} (${near.length})</span><button class="btn sm" id="hRefresh">↻ ${sc ? new Date(sc.t).toLocaleTimeString(LANG === 'sk' ? 'sk-SK' : 'en-GB', {hour:'2-digit', minute:'2-digit'}) : ''}</button></div>
-    ${!sc ? `<div class="empty2"><span class="spin"></span> ${tr('Scanning 30 coins… this takes about a minute.', 'Skenujem 30 coinov… trvá to asi minútu.')}</div>`
-      : near.length ? near.map((x, i) => card(x.c, i)).join('')
-      : `<div class="empty2">😌 ${tr('No trade worth taking right now. That is normal: good setups come a few times a week. J.A.R.V.I.S. keeps watching.', 'Teraz tu nie je obchod, ktorý by stál za to. To je normálne: dobré setupy prídu pár razy do týždňa. J.A.R.V.I.S. sleduje ďalej.')}</div>`}
-    <div class="sv-sec"><span>📈 ${tr('Stocks & commodities', 'Akcie a komodity')} (${xValid.length})</span></div>
-    <p class="sv-sub" style="margin-top:-4px">${tr('Gold, silver, oil, indices and stocks from trade.xyz on Hyperliquid. Less tested than crypto (results swung a lot between periods), so use a smaller size.', 'Zlato, striebro, ropa, indexy a akcie z trade.xyz na Hyperliquide. Menej otestované ako krypto (výsledky sa medzi obdobiami veľmi menili), tak daj menšiu pozíciu.')}</p>
-    ${!xs ? `<div class="empty2"><span class="spin"></span> ${tr('Scanning stocks and commodities…', 'Skenujem akcie a komodity…')}</div>`
-      : xValid.length ? xValid.map((c, i) => card(c, near.length + i)).join('')
-      : `<div class="empty2">${tr('No stock or commodity setup right now.', 'Teraz žiadny setup na akciách ani komoditách.')}</div>`}
-    ${watch.length ? `<div class="sv-sec"><span>👀 ${tr('Almost there', 'Skoro hotové')}</span></div>
-      ${watch.map(c => `<div class="wrow" data-wcoin="${esc(c.coin)}"><span class="w1">${esc(c.coin)} <span class="badge ${c.dir}">${c.dir === 'long' ? 'L' : 'S'}</span></span><span class="w2">${tr('missing', 'chýba')}: ${esc(c.conditions[0] || tr('more confluence', 'viac dôvodov'))}</span></div>`).join('')}` : ''}
-    <details class="help"><summary>❔ ${tr('How to read a trade', 'Ako čítať obchod')}</summary>
-      <p><b>${tr('Entry', 'Vstup')}</b>: ${tr('the price where you get in. Usually a limit order: you place it and wait until price comes there.', 'cena, kde vstupuješ. Väčšinou limitka: zadáš ju a čakáš, kým tam cena príde.')}</p>
-      <p><b>Stop</b>: ${tr('where you get out with a small planned loss if the idea is wrong. Always set it.', 'kde vystúpiš s malou plánovanou stratou, ak sa idea nepotvrdí. Vždy ho nastav.')}</p>
-      <p><b>${tr('Target 1 / 2', 'Cieľ 1 / 2')}</b>: ${tr('at Target 1 take half and move the stop to your entry (the trade can no longer lose). The rest closes at Target 2.', 'na Cieli 1 zober polovicu a posuň stop na vstup (obchod už nemôže skončiť v strate). Zvyšok sa zavrie na Cieli 2.')}</p>
-      <p><b>RR</b>: ${tr('how many times more you can win than you risk. 2.5 = you risk 10 $, you can make 25 $.', 'koľkokrát viac môžeš zarobiť, než riskuješ. 2,5 = riskuješ 10 $, môžeš zarobiť 25 $.')}</p>
-      <p>${tr('Honest track record: price reaches the entry in about 3 of 10 trades, and roughly half of those reach Target 1 before the stop. The edge is small, so keep the risk small (1 % of your account per trade).', 'Poctivá štatistika: cena príde na vstup asi pri 3 z 10 obchodov a zhruba polovica z nich dôjde k Cieľu 1 skôr ako na stop. Výhoda je malá, preto riskuj málo (1 % účtu na obchod).')}</p>
-    </details>`;
+    <div class="sv-sec"><span>🎯 ${tr('Trades', 'Obchody')} (${nF})</span><button class="btn sm" id="hRefresh">↻ ${sc ? new Date(sc.t).toLocaleTimeString(LANG === 'sk' ? 'sk-SK' : 'en-GB', {hour:'2-digit', minute:'2-digit'}) : ''}</button></div>
+    ${!sc ? `<div class="empty2"><span class="spin"></span> ${tr('Scanning 30 coins, about a minute…', 'Skenujem 30 coinov, asi minútu…')}</div>`
+      : nF ? near.map((x, i) => card(x.c, i)).join('')
+      : `<div class="empty2">${tr('Nothing worth taking now. Good setups come a few times a week.', 'Teraz nič, čo by stálo za to. Dobré setupy prídu pár razy do týždňa.')}</div>`}
+    ${nF || far.length ? szBar('szh') : ''}
+    ${far.length ? fold('far', `⏳ ${tr('Far from price', 'Ďaleko od ceny')} (${far.length})`, far.map((x, i) => card(x.c, nF + i)).join('')) : ''}
+    ${almost.length ? fold('almost', `👀 ${tr('Almost ready', 'Skoro hotové')} (${almost.length})`, almost.map(c => `<div class="wrow" data-wcoin="${esc(c.coin)}"><span class="w1">${esc(c.coin)} <span class="badge ${c.dir}">${c.dir === 'long' ? 'L' : 'S'}</span></span><span class="w2">${shortCond(c)}</span></div>`).join('')) : ''}
+    ${xs && xValid.length ? fold('xyz', `🥇 ${tr('Stocks & commodities', 'Akcie a komodity')} (${xValid.length})`, `<p class="hint">${tr('Not a proven edge here: smaller size.', 'Tu výhoda nie je potvrdená: menšia pozícia.')}</p>` + xValid.map((c, i) => card(c, nX + i)).join('')) : ''}
+    ${pos ? '' : fold('guard', '🛡️ ' + tr('Watch my open positions', 'Strážiť moje pozície'), guardHtml())}
+    ${fold('help', '❔ ' + tr('How it works', 'Ako to funguje'), `
+      <p>${tr('<b>Entry</b> is usually a limit order: place it and wait. <b>Stop</b> always goes in with it. At <b>Target 1</b> take half and move the stop to entry, the rest closes at <b>Target 2</b>. <b>RR 2.5</b> = you risk 10 $ to make 25 $.', '<b>Vstup</b> je väčšinou limitka: zadáš ju a čakáš. <b>Stop</b> daj vždy hneď s ňou. Na <b>Cieli 1</b> zober polovicu a stop posuň na vstup, zvyšok zavri na <b>Cieli 2</b>. <b>RR 2,5</b> = riskuješ 10 $, môžeš zarobiť 25 $.')}</p>
+      <p>${tr('In the test the edge was small and not certain: risk at most 1 % of the account per trade. This is not financial advice.', 'V teste bola výhoda malá a nie je istá: riskuj najviac 1 % účtu na obchod. Nie je to finančné poradenstvo.')}</p>`)}`;
 }
 /* ---- position guard: the open MAINNET positions of a wallet (read-only, public address only), with a stop for each ---- */
 const guard = {t:0, rows:null, err:'', busy:false};
@@ -4287,7 +4312,7 @@ async function refreshGuard(force){
 }
 function guardHtml(){
   const addr = guardAddr(), head = `<div class="sv-sec"><span>🛡️ ${tr('My open positions', 'Moje otvorené pozície')}</span>${addr ? `<button class="btn sm" id="gRefresh">↻</button>` : ''}</div>`;
-  if(!addr) return head + `<div class="sc"><div class="hint">${tr('Paste your Hyperliquid wallet address (public, read-only, never a key) and J.A.R.V.I.S. will check a stop for every open position.', 'Vlož adresu svojej Hyperliquid peňaženky (verejná, len na čítanie, nikdy nie kľúč) a J.A.R.V.I.S. ti ku každej otvorenej pozícii skontroluje stop.')}</div>
+  if(!addr) return head + `<div class="sc"><div class="hint">${tr('Paste your public Hyperliquid address (never a key). I will check the stop of every position.', 'Vlož verejnú adresu z Hyperliquidu (nikdy nie kľúč). Pri každej pozícii skontrolujem stop.')}</div>
     <div class="szbar"><input id="gAddr" placeholder="0x…" style="flex:1;min-width:0"><button class="btn sm" id="gSave">OK</button></div></div>`;
   if(guard.err) return head + `<div class="sc"><div class="hint">⚠️ ${esc(guard.err)}</div></div>`;
   if(!guard.rows) return head + `<div class="empty2"><span class="spin"></span> ${tr('Reading your positions…', 'Čítam tvoje pozície…')}</div>`;
@@ -4303,7 +4328,7 @@ function guardHtml(){
     return `<div class="sc"><div class="sc-top"><span class="coin">${esc(cname(r.coin))}</span><span class="badge ${r.dir}">${r.dir === 'long' ? 'LONG' : 'SHORT'}</span><span class="tfl">${r.lev ? r.lev + 'x · ' : ''}${fmtUsd(r.val)}</span></div>
       ${note}
       <div class="sc-lv"><div><small>${tr('Entry', 'Vstup')}</small><span>${fmt(r.entry)}</span></div><div><small>${tr('Now', 'Teraz')}</small><span>${fmt(r.P)}</span></div><div class="${r.upnl >= 0 ? 'tgt' : 'stp'}"><small>PnL</small><span>${fmtUsd(r.upnl, true)}</span></div><div class="stp"><small>${tr('Liq.', 'Likv.')}</small><span>${r.liq ? fmt(r.liq) + ' (' + liqD.toFixed(0) + ' %)' : '–'}</span></div></div>
-      <div class="sc-why">${tr('Structural stop', 'Stop podľa štruktúry')} <b>${fmt(r.sugg)}</b>: ${tr('behind the nearest 1h swing at least one 4h ATR away, so a normal swing does not knock you out', 'za najbližším 1h swingom aspoň 1 ATR (4h) od ceny, aby ťa bežný výkyv nevybil')}.${be ? ' ' + tr(`Price is over 1 ATR in profit: the stop can go to entry (${fmt(r.entry)}).`, `Cena je viac ako 1 ATR v zisku: stop môže ísť na vstup (${fmt(r.entry)}).`) : ''}</div></div>`; };
+      ${r.exch != null || be ? `<div class="sc-why">${r.exch != null ? tr('Stop by structure', 'Stop podľa štruktúry') + ` <b>${fmt(r.sugg)}</b>. ` : ''}${be ? tr(`In good profit: the stop can go to entry ${fmt(r.entry)}.`, `Si pekne v zisku: stop môže ísť na vstup ${fmt(r.entry)}.`) : ''}</div>` : ''}</div>`; };
   const warn = same.length >= 3 ? `<div class="note warn">⚠️ ${tr(`${same.length} ${side}s at once is really one bet on the whole crypto market. If it moves 5 % against you, together that is roughly <b>${fmtUsd(-hit5)}</b>.`, `${same.length} ${side === 'long' ? 'longy' : 'shorty'} naraz je v skutočnosti jedna stávka na celý krypto trh. Keď sa pohne o 5 % proti tebe, spolu to je zhruba <b>${fmtUsd(-hit5)}</b>.`)}</div>` : '';
   return head + warn + `<p class="sv-sub" style="margin-top:-2px">${tr(`If every stop is hit: <b>${fmtUsd(allStops)}</b>${noStop ? ` (${noStop} without a stop on the exchange, counted with the suggested one)` : ''}.`, `Ak padnú všetky stopy: <b>${fmtUsd(allStops)}</b>${noStop ? ` (${noStop} bez stopu na burze, počítané s navrhnutým)` : ''}.`)}</p>` + R.map(rowHtml).join('');
 }
@@ -4317,13 +4342,9 @@ document.addEventListener('click', e => {
 const watchData = {};
 const watchList = () => (S().watch && S().watch.length ? S().watch : ['ETH', 'BTC']);
 async function loadWatch(coin){
-  // same inputs as the chart analysis (load + runAnalysis), so Today and the chart show the same points
-  const [C, H, BH, M15, M1] = await Promise.all([fetchCandles(coin, '4h', 1000), fetchCandles(coin, '1d', 400), coin === 'BTC' ? null : fetchCandles('BTC', '1d', 400),
-    fetchCandles(coin, '15m', 300).catch(() => null), fetchCandles(coin, '1h', 300).catch(() => null)]);
+  const C = await fetchCandles(coin, '4h', 500);
   if(C.length < 80) return;
-  const A = analyze(C, H, ctxOf(coin), '4h');
-  A.btc = BH ? htfBias(BH) : null;
-  A.mtf = Object.fromEntries([['15m', M15], ['1h', M1], ['4h', C], ['1d', H]].filter(([, x]) => x && x.length >= 60).map(([k, x]) => [k, htfBias(x)]));
+  const A = testedA(C, coin);
   const scen = buildScenarios(A, coin), liq = await loadLiq(coin).catch(() => null);
   watchData[coin] = {t:Date.now(), P:A.P, scen, liq, A};
 }
@@ -4336,32 +4357,19 @@ async function refreshWatch(force){
   }
 }
 function watchHtml(){
-  const lv = (k, v, c = '') => `<div class="${c}"><small>${k}</small><span>${v}</span></div>`;
   const card = coin => {
-    const w = watchData[coin], ctx = ctxOf(coin);
-    if(!w) return `<div class="sc"><div class="sc-top"><span class="coin">${esc(cname(coin))}</span></div><div class="hint"><span class="spin"></span> ${tr('Analysing…', 'Analyzujem…')}</div></div>`;
-    const P = midOf(coin) ?? w.P, ch = ctx?.prev ? (P / ctx.prev - 1) * 100 : null;
-    const live = w.scen.filter(x => x.kind !== 'ran'), best = live[0], alt = live[1];
-    const ran = w.scen.find(x => x.kind === 'ran' && x.call.score >= x.call.thr);
-    let body;
-    if(!best) body = `<div class="sc-st gone">${tr('No plan on either side right now.', 'Teraz nie je plán ani na jednu stranu.')}</div>`;
-    else { const c = best.call, p = c.plan, cls = c.vclass === 'valid' ? (p.market ? 'go' : 'wait') : c.vclass === 'watch' ? 'wait' : 'gone';
-      body = `<div class="sc-st ${cls}"><span class="badge ${c.dir}">${c.dir === 'long' ? 'LONG' : 'SHORT'}</span> ${c.vclass === 'valid' ? tr('TRADE', 'OBCHODUJ') : c.vclass === 'watch' ? tr('WAIT', 'ČAKAJ') : tr('NO', 'NIE')} · ${c.score.toFixed(1)} / ${c.thr}<div style="font-weight:500;margin-top:4px">${scenCond(best)}</div></div>
-        <div class="sc-lv">${lv(tr('Entry', 'Vstup'), fmt(p.e1))}${lv('Stop', fmt(p.sl), 'stp')}${lv('TP2', fmt(p.tp2), 'tgt')}${lv('R:R', p.rr2.toFixed(1))}</div>
-        ${sizeLine(p, coin)}`; }
-    const extra = [
-      alt ? `↔️ ${tr('Alternative', 'Alternatíva')}: <b>${alt.call.dir === 'long' ? 'LONG' : 'SHORT'}</b> ${alt.call.vclass === 'valid' ? tr('TRADE', 'OBCHODUJ') : alt.call.vclass === 'watch' ? tr('WAIT', 'ČAKAJ') : tr('NO', 'NIE')} ${fmt(alt.call.plan.e1)} → ${fmt(alt.call.plan.tp2)} (RR ${alt.call.plan.rr2.toFixed(1)})` : '',
-      ran ? `⏱ ${tr(`The ${ran.call.dir} from ${fmt(ran.call.plan.e1)} already ran, don't chase it.`, `${ran.call.dir === 'long' ? 'Long' : 'Short'} z ${fmt(ran.call.plan.e1)} už utiekol, nenaháňaj ho.`)}` : '',
-      whaleLine(coin),
-      w.liq ? `🧲 ${squeezeRead(w.liq).txt.match(/<b>(.*?)<\/b>/)?.[1] || ''} ${tr('Magnets', 'Magnety')}: ↑ ${fmt(w.liq.topS?.px)} · ↓ ${fmt(w.liq.topL?.px)}` : '',
-    ].filter(Boolean).map(t => `<div class="wx">${t}</div>`).join('');
-    return `<div class="sc"><div class="sc-top"><span class="coin">${esc(cname(coin))}</span><span class="tfl">4h · ${fmt(P)}${ch != null ? ` · <span class="${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '+' : ''}${ch.toFixed(1)} %</span>` : ''}</span></div>
-      ${body}${w.A ? levelsRow(w.A) : ''}${extra}
-      <div class="sc-btn" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px"><button class="btn" data-wchart="${esc(coin)}">📈 ${tr('Chart & scenarios', 'Graf a scenáre')}</button>${best ? `<button class="btn" data-walert="${esc(coin)}">🔔 ${tr('Alert at', 'Upozorni na')} ${fmt(best.call.plan.e1)}</button>` : '<span></span>'}</div></div>`;
+    const w = watchData[coin], ctx = ctxOf(coin), P = midOf(coin) ?? w?.P, ch = ctx?.prev && P ? (P / ctx.prev - 1) * 100 : null;
+    const top = `<div class="sc-top"><span class="coin">${esc(cname(coin))}</span><span class="tfl">${P ? fmt(P) : ''}${ch != null ? ` · <span class="${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '+' : ''}${ch.toFixed(1)} %</span>` : ''}</span><span class="go2">›</span></div>`;
+    if(!w) return `<div class="sc wc">${top}<div class="hint"><span class="spin"></span></div></div>`;
+    const best = w.scen.filter(x => x.kind !== 'ran')[0], c = best?.call, L = c?.dir === 'long' ? 'LONG' : 'SHORT', st = c && c.vclass === 'valid' ? callStatus(c) : null;
+    const line = st && !st.dead ? `<b class="${c.dir === 'long' ? 'up' : 'down'}">${L}</b> · ${st.txt} · RR ${c.plan.rr2.toFixed(1)}`
+      : c && c.vclass === 'watch' ? `<b>${tr('Wait', 'Čakaj')}</b> · ${L}: ${shortCond(c)}`
+      : `<b>${tr('Nothing now', 'Teraz nič')}</b> · ${tr('no edge on either side', 'na žiadnej strane nie je výhoda')}`;
+    const wh = whaleRead(coin), whT = wh ? `<div class="wx">🐋 ${tr('Top traders', 'Top traderi')}: ${Math.round(Math.max(wh.L, wh.tot - wh.L) / wh.tot * 100)} % ${tr('in', 'v')} ${wh.L > wh.tot / 2 ? tr('longs', 'longoch') : tr('shorts', 'shortoch')}</div>` : '';
+    return `<div class="sc wc" data-wchart="${esc(coin)}">${top}<div class="wl ${st && !st.dead ? st.cls : ''}">${line}</div>${levelsRow(w.A)}${whT}</div>`;
   };
   return `<div class="sv-sec"><span>⭐ ${tr('My coins', 'Moje coiny')}</span><button class="btn sm" id="wEdit">${tr('Edit', 'Upraviť')}</button></div>
     <div id="wEditBox" class="szbar" hidden><label style="flex:1">${tr('Coins, comma separated', 'Coiny oddelené čiarkou')}<input id="wList" class="mono" value="${esc(watchList().map(cname).join(', '))}"></label><button class="btn sm fill" id="wSave">${tr('Save', 'Uložiť')}</button></div>
-    ${szBar()}
     ${watchList().map(card).join('')}`;
 }
 document.addEventListener('click', e => {
@@ -4434,32 +4442,41 @@ function myStatsHtml(){
     <p class="hint">${tr('From your public Hyperliquid fill history (mainnet), fees included. Closing fills on one coin within 15 minutes count as one trade.', 'Z verejnej histórie tvojich obchodov na Hyperliquide (mainnet), po poplatkoch. Zatváracie obchody na jednom coine do 15 minút sa rátajú ako jeden obchod.')}${myStats.d.n >= 2000 ? ' ' + tr('Hyperliquid returns at most 2000 fills, so this covers only the most recent part of the period.', 'Hyperliquid vráti najviac 2000 fillov, takže je to len novšia časť obdobia.') : ''}</p>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-msd]'); if(!b) return; myStats.days = +b.dataset.msd; myStats.d = null; renderMine(); refreshMyStats(true); });
-/* ---- the 24/7 server bot (GitHub Actions, demo money): read its public state.json ---- */
-const SRV_URL = 'https://raw.githubusercontent.com/KamilNalevanko/jarvis-bot/main/state.json';
-const srv = {t:0, d:null, err:''};
+/* ---- the 24/7 bot (demo money): /api/bot replays the tested rules on real Hyperliquid candles, so it needs neither this page nor a PC ---- */
+const srv = {t:0, d:null, err:'', tg:null};
 async function refreshSrv(force){
   if(!force && srv.d && Date.now() - srv.t < 120000) return;
-  try{ const r = await fetch(SRV_URL + '?t=' + Date.now(), {cache:'no-store'}); if(!r.ok) throw new Error(r.status === 404 ? tr('no run yet', 'zatiaľ žiadny beh') : 'GitHub ' + r.status); srv.d = await r.json(); srv.err = ''; srv.t = Date.now(); }
+  try{ const r = await fetch(API_BASE + '/api/bot'), j = await r.json(); if(!r.ok || j.error) throw new Error(j.error || 'bot ' + r.status); srv.d = j; srv.err = ''; srv.t = Date.now(); }
   catch(e){ srv.err = e.message; }
+  try{ srv.tg = (await (await fetch(API_BASE + '/api/notify?status=1')).json()).on; }catch(e){}
   if(document.body.dataset.view === 'mine') renderMine();
 }
 function srvHtml(){
-  const head = `<div class="sv-sec"><span>🤖 ${tr('Server bot 24/7 (demo)', 'Server bot 24/7 (demo)')}</span><a class="btn sm" href="https://github.com/KamilNalevanko/jarvis-bot" target="_blank" rel="noopener">GitHub ↗</a></div>`;
-  const S2 = srv.d; if(!S2) return head + `<div class="empty2">${srv.err ? '⏳ ' + esc(srv.err) : '<span class="spin"></span>'}</div>`;
-  const eq = S2.equity?.length ? S2.equity.at(-1)[1] : S2.balance, pnl = eq - S2.start, f = (S2.history || []).filter(x => x.filled), wins = f.filter(x => x.pnl > 0).length;
-  const money = v => `<span class="${v >= 0 ? 'up' : 'down'}">${fmtUsd(v, true)}</span>`, ago = m => m < 60 ? m + ' min' : Math.round(m / 60) + ' h';
-  const stale = Date.now() - (S2.lastRun || 0) > 75 * 60000;
-  const open = (S2.brackets || []).map(b => `<div class="prow"><span><b>${esc(cname(b.coin))}</b> <span class="badge ${b.dir}">${b.dir === 'long' ? 'LONG' : 'SHORT'}</span> <span class="muted">${b.filledQty > 0 ? tr('in trade', 'v obchode') : tr('limit waiting', 'limitka čaká')}</span></span><span>${b.filledQty > 0 ? money(b.realized) : ''}</span>
-      <span class="p2">${b.filledQty > 0 ? tr('entry', 'vstup') + ' ' + fmt(b.avg) : 'E1 ' + fmt(b.legs[0].px) + ' / E2 ' + fmt(b.legs[1].px)} · stop ${fmt(b.sl)} · ${tr('targets', 'ciele')} ${fmt(b.tp1)} / ${fmt(b.tp2)}</span></div>`).join('');
-  const hist = f.slice(0, 8).map(x => `<div class="prow"><span><b>${esc(cname(x.coin))}</b> <span class="badge ${x.dir}">${x.dir === 'long' ? 'L' : 'S'}</span> <span class="muted">${new Date(x.closed).toLocaleDateString(LANG === 'sk' ? 'sk-SK' : 'en-GB')} · ${esc(x.reason)}</span></span><span>${money(x.pnl)} <small class="muted">${x.R != null ? x.R.toFixed(2) + 'R' : ''}</small></span></div>`).join('');
-  return head + `<div class="bal"><div><small>${tr('Demo account', 'Demo účet')}</small><b>${fmtUsd(eq)}</b></div><div><small>${tr('Since start', 'Od štartu')}</small><b>${money(pnl)}</b></div></div>
-    <p class="sv-sub" style="margin:6px 0">${tr(`Runs every 15 min on GitHub, also when your PC is off. Last run ${ago(Math.round((Date.now() - S2.lastRun) / 60000))} ago · ${S2.runs} runs · ${f.length} closed trades${f.length ? ', ' + Math.round(wins / f.length * 100) + ' % won' : ''}.`, `Beží každých 15 min na GitHube, aj keď máš vypnutý PC. Posledný beh pred ${ago(Math.round((Date.now() - S2.lastRun) / 60000))} · ${S2.runs} behov · ${f.length} uzavretých obchodov${f.length ? ', ' + Math.round(wins / f.length * 100) + ' % v zisku' : ''}.`)}${stale ? ' ⚠️ ' + tr('Late: GitHub sometimes delays scheduled runs.', 'Mešká: GitHub plánované behy občas posunie.') : ''}</p>
-    ${open || `<div class="empty2">${tr('No open trade. It waits for a tested 4h setup.', 'Žiadny otvorený obchod. Čaká na otestovaný 4h setup.')}</div>`}
-    ${hist ? `<div class="sub">${tr('Closed', 'Uzavreté')}</div>` + hist : ''}`;
+  const head = `<div class="sv-sec"><span>🤖 ${tr('Bot 24/7 · demo money', 'Bot 24/7 · demo peniaze')}</span></div>`, d = srv.d;
+  if(!d) return head + `<div class="empty2">${srv.err ? '⚠️ ' + tr('The bot is not answering, try again in a minute.', 'Bot neodpovedá, skús o minútu.') : '<span class="spin"></span>'}</div>`;
+  const day = t => new Date(t).toLocaleDateString(LANG === 'sk' ? 'sk-SK' : 'en-GB', {day:'numeric', month:'numeric'}), R = v => `<span class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '+' : ''}${v.toFixed(2)}R</span>`;
+  const why = {TP2:tr('target 2', 'cieľ 2'), SL:'stop', BE:tr('half at target 1', 'polovica na cieli 1')}, bd = b => `<b>${esc(cname(b.coin))}</b> <span class="badge ${b.dir}">${b.dir === 'long' ? 'LONG' : 'SHORT'}</span>`;
+  const open = d.open.map(b => `<div class="prow"><span>${bd(b)}</span><span>${b.R != null ? R(b.R) : `<span class="muted">${tr('waiting', 'čaká')}</span>`}</span><span class="p2">${tr('entry', 'vstup')} ${fmt(b.avg ?? b.e1)} · stop ${fmt(b.sl)} · ${tr('targets', 'ciele')} ${fmt(b.tp1)} / ${fmt(b.tp2)}</span></div>`).join('');
+  const pnl = d.equity - d.start;
+  return head + `<div class="bal"><div><small>${tr('Account', 'Účet')} (${tr('started with', 'začal s')} ${fmtUsd(d.start)})</small><b>${fmtUsd(d.equity)} <span class="${pnl >= 0 ? 'up' : 'down'}" style="font-size:13px">${pnl >= 0 ? '+' : ''}${(pnl / d.start * 100).toFixed(1)} %</span></b></div><div><small>${tr('Trades since', 'Obchody od')} ${day(d.from)}</small><b>${d.stats.n}${d.stats.n ? ` · ${Math.round(d.stats.win * 100)} % ✓` : ''}</b></div></div>
+    <div style="margin-top:10px">${open || `<div class="empty2">${tr('No open trade, waiting for a good setup.', 'Žiadny otvorený obchod, čaká na dobrý setup.')}</div>`}</div>
+    ${d.closed.length ? fold('srvh', `${tr('Closed trades', 'Zavreté obchody')} (${d.closed.length})`, d.closed.map(x => `<div class="prow"><span>${bd(x)} <span class="muted">${day(x.closed)} · ${why[x.why] || x.why}</span></span><span>${R(x.R)}</span></div>`).join('') + `<p class="hint">${tr('Calculated on our server from real Hyperliquid candles with the tested rules. R = how much it risked on the trade.', 'Počíta sa na našom serveri zo skutočných sviečok Hyperliquidu podľa otestovaných pravidiel. R = koľko na obchod riskoval.')}</p>`) : ''}`;
 }
+function tgHtml(){
+  if(srv.tg) return `<div class="sv-sec"><span>📲 Telegram</span><button class="btn sm" id="tgTest">${tr('Send a test', 'Poslať test')}</button></div><p class="hint">✅ ${tr('On. New trades and results arrive after every 4h candle.', 'Zapnuté. Nové obchody a výsledky chodia po každej 4h sviečke.')}</p>`;
+  return fold('tg', '📲 ' + tr('Signals to Telegram', 'Signály na Telegram'), `<ol class="steps">
+    <li>${tr('In Telegram open <b>@BotFather</b>, send <b>/newbot</b> and copy the token.', 'V Telegrame otvor <b>@BotFather</b>, pošli <b>/newbot</b> a skopíruj token.')}</li>
+    <li>${tr('Open your new bot and press <b>Start</b>. Then get your number from <b>@userinfobot</b>.', 'Otvor svojho nového bota a daj <b>Start</b>. Svoje číslo (Id) zistíš u <b>@userinfobot</b>.')}</li>
+    <li>${tr('On vercel.com: project <b>jarvis</b> → Settings → Environment Variables. Add <b>TG_TOKEN</b> (token) and <b>TG_CHAT</b> (number).', 'Na vercel.com: projekt <b>jarvis</b> → Settings → Environment Variables. Pridaj <b>TG_TOKEN</b> (token) a <b>TG_CHAT</b> (číslo).')}</li>
+    <li>${tr('Deployments → ⋯ → <b>Redeploy</b>. Never paste the token here or in a chat.', 'Deployments → ⋯ → <b>Redeploy</b>. Token nikdy nedávaj sem ani do chatu.')}</li></ol>`);
+}
+document.addEventListener('click', async e => {
+  if(!e.target.closest('#tgTest')) return;
+  try{ const j = await (await fetch(API_BASE + '/api/notify?test=1')).json(); toast(j.sent ? tr('Sent, check Telegram.', 'Poslané, pozri Telegram.') : '⚠️ ' + (j.error || 'Telegram')); }catch(err){ toast('⚠️ ' + err.message); }
+});
 setInterval(() => { if(!document.hidden && document.body.dataset.view === 'mine') refreshSrv(); }, 120000);
 function renderMine(){
-  const el = $('#sMine'); if(!el) return;
+  const el = $('#sMine'); if(!el || typing(el)) return;
   const pp = PP(), eq = paperEquity(), pnl = eq - pp.start, a = pp.auto;
   const hist = pp.history.filter(x => x.filled).slice(0, 6), open = pp.brackets, mine = prof().trades.filter(t => t.exit == null), done = prof().trades.filter(t => t.exit != null).slice(0, 4);
   const money = v => `<span class="${v >= 0 ? 'up' : 'down'}">${fmtUsd(v, true)}</span>`;
@@ -4469,20 +4486,15 @@ function renderMine(){
   const tRow = t => { const c = tradeCalc(t); return `<div class="prow"><span><b>${esc(t.coin)}</b> <span class="badge ${t.dir}">${t.dir === 'long' ? 'LONG' : 'SHORT'}</span> ${t.hl ? '<span class="pill open">HL ' + hlStateLabel(t.hl.state) + '</span>' : ''}</span><span>${c.pnl != null ? money(c.pnl) : '<span class="muted">' + tr('waiting', 'čaká') + '</span>'}</span>
       <span class="p2">${tr('entry', 'vstup')} ${fmt(t.entry)} · stop ${t.sl ? fmt(t.sl) : '–'} · ${tr('target', 'cieľ')} ${t.tp ? fmt(t.tp) : '–'}${t.exit != null ? ' · ' + tr('closed at', 'zavreté za') + ' ' + fmt(t.exit) : ''}</span></div>`; };
   el.innerHTML = `
-    <div class="sv-h">💼 ${tr('My trades', 'Moje obchody')}</div>
-    <p class="sv-sub">${tr('Demo money and your real trades in one place.', 'Demo peniaze a tvoje skutočné obchody na jednom mieste.')}</p>
-    <div class="bal"><div><small>🧪 ${tr('Demo account', 'Demo účet')}</small><b>${fmtUsd(eq)}</b></div><div><small>${tr('Since start', 'Od začiatku')}</small><b>${money(pnl)}</b></div></div>
     ${srvHtml()}
-    <div class="sv-sec"><span>🤖 Autopilot</span><button class="btn sm${a.on ? ' fill' : ''}" id="mAuto">${a.on ? tr('ON · turn off', 'ZAPNUTÝ · vypnúť') : tr('OFF · turn on', 'VYPNUTÝ · zapnúť')}</button></div>
-    <p class="sv-sub" style="margin:0">${tr('When on, J.A.R.V.I.S. opens the tested 4h trades in the demo by itself (max 3 at once, 1 % risk each) while this page is open.', 'Keď je zapnutý, J.A.R.V.I.S. sám otvára otestované 4h obchody v deme (max 3 naraz, 1 % riziko na každý), kým je stránka otvorená.')}</p>
-    <div class="sv-sec"><span>🧪 ${tr('Demo positions', 'Demo pozície')} (${open.length})</span></div>
-    ${open.length ? open.map(bRow).join('') : `<div class="empty2">${tr('No demo position. Open one from Today with 🧪 Demo.', 'Žiadna demo pozícia. Otvor ju v Dnes cez 🧪 Demo.')}</div>`}
-    <div class="sv-sec"><span>💰 ${tr('My real trades', 'Moje skutočné obchody')} (${mine.length})</span></div>
-    ${mine.length ? mine.map(tRow).join('') : `<div class="empty2">${tr('No open real trade. Use 💰 Trade on a call to send it to Hyperliquid.', 'Žiadny otvorený skutočný obchod. Cez 💰 Obchodovať pri calle ho pošleš na Hyperliquid.')}</div>`}
-    ${hist.length || done.length ? `<div class="sv-sec"><span>🕘 ${tr('Recently closed', 'Naposledy zavreté')}</span></div>
-      ${hist.map(x => `<div class="prow"><span><b>${esc(x.coin)}</b> <span class="badge ${x.dir}">${x.dir === 'long' ? 'L' : 'S'}</span> <span class="muted">${REASON()[x.reason] || x.reason}</span></span><span>${money(x.pnl)}</span></div>`).join('')}${done.map(tRow).join('')}` : ''}
-    ${myStatsHtml()}
-    <div style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="mPro">${tr('All details (Pro view)', 'Všetky detaily (Pro)')}</button></div>`;
+    ${tgHtml()}
+    ${mine.length || done.length ? `<div class="sv-sec"><span>💰 ${tr('My real trades', 'Moje skutočné obchody')} (${mine.length})</span></div>${mine.map(tRow).join('')}${done.length ? fold('rdone', tr('Closed', 'Zavreté'), done.map(tRow).join('')) : ''}` : ''}
+    ${guardAddr() ? myStatsHtml() : ''}
+    ${fold('demo', `🧪 ${tr('My demo account', 'Môj demo účet')}: <b>${fmtUsd(eq)}</b> ${Math.abs(pnl) >= 0.01 ? money(pnl) : ''}`, `
+      ${open.map(bRow).join('') || `<p class="hint">${tr('Open a demo trade with 🧪 Demo on Today.', 'Demo obchod otvoríš cez 🧪 Demo v Dnes.')}</p>`}
+      ${hist.map(x => `<div class="prow"><span><b>${esc(x.coin)}</b> <span class="badge ${x.dir}">${x.dir === 'long' ? 'L' : 'S'}</span> <span class="muted">${REASON()[x.reason] || x.reason}</span></span><span>${money(x.pnl)}</span></div>`).join('')}
+      <div class="wrow" style="cursor:default;margin-top:10px"><span class="w2" style="text-align:left">${tr('Autopilot while this page is open', 'Autopilot, kým je stránka otvorená')}</span><button class="btn sm${a.on ? ' fill' : ''}" id="mAuto">${a.on ? tr('ON', 'ZAPNUTÝ') : tr('OFF', 'VYPNUTÝ')}</button></div>`, open.length > 0)}
+    <div style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="mPro">${tr('Pro view', 'Pro zobrazenie')}</button></div>`;
 }
 document.addEventListener('click', e => {
   if(e.target.closest('#mAuto')){ $('#aOn').click(); setTimeout(renderMine, 50); }
@@ -4510,16 +4522,16 @@ function nowAnswer(dir, entry){ // "if I enter right now": market entry vs the p
     <div class="sc-st ${cls}">${head}<div style="font-weight:500;margin-top:4px">${sub}</div></div>
     <div class="sub" style="margin-top:0">${tr('If you enter NOW at', 'Ak vstúpiš TERAZ za')} ${fmt(P)}</div>
     ${rr1Now > 0.3 ? `<div class="sc-lv">${lv('Stop', fmt(plan.sl), 'stp')}${lv('TP1', fmt(plan.tp1), 'tgt')}${lv('TP2', fmt(plan.tp2), 'tgt')}${lv('R:R', rr1Now.toFixed(1) + ' / ' + rrNow.toFixed(1))}</div>` : `<div class="sc-why">${tr('No sensible trade from here: the targets are already behind the price or too close to it.', 'Odtiaľto to nedáva zmysel: ciele sú už za cenou alebo príliš blízko.')}</div>`}
-    ${atEntry ? '' : `<div class="sub" style="margin-top:0">${tr('The patient plan (limit orders)', 'Trpezlivý plán (limitky)')}</div>
+    ${atEntry || call.ran ? '' : `<div class="sub" style="margin-top:0">${tr('The patient plan (limit orders)', 'Trpezlivý plán (limitky)')}</div>
     <div class="sc-lv">${lv('E1', fmt(plan.e1))}${lv('E2', fmt(plan.e2))}${lv('Stop', fmt(plan.sl), 'stp')}${lv('R:R', plan.rr1.toFixed(1) + ' / ' + plan.rr2.toFixed(1))}</div>`}
-    <div class="sc-why">${tr(`Size at 1 % risk of your demo balance (${fmtUsd(eq)}): <b>${(atEntry ? qtyNow : qtyLim).toPrecision(3)} ${esc(state.coin)}</b> (≈ ${fmtUsd((atEntry ? qtyNow * P : qtyLim * plan.avg))}).`,
-      `Veľkosť pri riziku 1 % z demo účtu (${fmtUsd(eq)}): <b>${(atEntry ? qtyNow : qtyLim).toPrecision(3)} ${esc(state.coin)}</b> (≈ ${fmtUsd((atEntry ? qtyNow * P : qtyLim * plan.avg))}).`)}</div>
-    <div class="hint">📊 ${tr('Tested on 7 months and ~40 coins: entering these signals at market earned about <b>0 R</b> per trade, waiting for the limit about <b>+0.1 R</b>. That is why J.A.R.V.I.S. prefers the limit and says when not to chase.', 'Otestované na 7 mesiacoch a ~40 coinoch: vstup na tieto signály za trhovú cenu zarobil asi <b>0 R</b> na obchod, čakanie na limitku asi <b>+0,1 R</b>. Preto J.A.R.V.I.S. uprednostňuje limitku a povie, kedy nenaháňať.')}</div></div>`;
+    ${call.ran || rr1Now <= 0.3 && atEntry ? '' : `<div class="sc-why">${tr(`Size at 1 % risk of your demo balance (${fmtUsd(eq)}): <b>${(atEntry ? qtyNow : qtyLim).toPrecision(3)} ${esc(state.coin)}</b> (≈ ${fmtUsd((atEntry ? qtyNow * P : qtyLim * plan.avg))}).`,
+      `Veľkosť pri riziku 1 % z demo účtu (${fmtUsd(eq)}): <b>${(atEntry ? qtyNow : qtyLim).toPrecision(3)} ${esc(state.coin)}</b> (≈ ${fmtUsd((atEntry ? qtyNow * P : qtyLim * plan.avg))}).`)}</div>`}
+</div>`;
 }
 function renderAsk(){
   if(!$('#askH')) return;
   $('#askH').textContent = tr(`Should I trade ${state.coin}?`, `Mám obchodovať ${state.coin}?`);
-  $('#askSub').textContent = tr('Pick the coin at the top and tap what you want to do. J.A.R.V.I.S. tells you if you can enter right now, or where to put a limit instead, with the stop, targets and size.', 'Hore vyber coin a ťukni, čo chceš urobiť. J.A.R.V.I.S. povie, či môžeš vstúpiť hneď teraz, alebo kam dať radšej limitku, so stopom, cieľmi a veľkosťou.');
+  $('#askSub').textContent = tr('Pick the coin at the top and tap a direction.', 'Hore vyber coin a ťukni smer.');
   $('#askL').textContent = tr('I want to go LONG', 'Chcem ísť LONG'); $('#askS').textContent = tr('I want to go SHORT', 'Chcem ísť SHORT');
   $('#askEntryL').textContent = tr('My entry price (optional)', 'Moja vstupná cena (nepovinné)'); $('#askEntry').placeholder = fmt(midOf(state.coin) ?? '') || '';
 }
@@ -4574,7 +4586,7 @@ function openTab(name){
   if(name === 'journal') evalJournal();
   if(name === 'trades'){ renderTrades(); syncHlTrades(); }
   if(name === 'demo') renderDemo();
-  if(name === 'bt'){ $('#btTf').value = ['15m','1h','4h'].includes(state.tf) ? state.tf : '4h'; $('#btMin').value = (+S().minScore || 9) + tfBonus($('#btTf').value); }
+  if(name === 'bt'){ $('#btTf').value = ['15m','1h','4h'].includes(state.tf) ? state.tf : '4h'; $('#btMin').value = (+S().minScore || 11) + tfBonus($('#btTf').value); }
   if(name === 'real') refreshLive();
   $('.bottom').scrollIntoView({behavior:'smooth', block:'start'});
 }

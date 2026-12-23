@@ -1,0 +1,14 @@
+{
+  "functions": {
+    "api/bot.js": {"maxDuration": 120, "includeFiles": "index.html"},
+    "api/notify.js": {"maxDuration": 120, "includeFiles": "index.html"}
+  },
+  "crons": [
+    {"path": "/api/notify", "schedule": "0 0 * * *"},
+    {"path": "/api/notify", "schedule": "0 4 * * *"},
+    {"path": "/api/notify", "schedule": "0 8 * * *"},
+    {"path": "/api/notify", "schedule": "0 12 * * *"},
+    {"path": "/api/notify", "schedule": "0 16 * * *"},
+    {"path": "/api/notify", "schedule": "0 20 * * *"}
+  ]
+}
