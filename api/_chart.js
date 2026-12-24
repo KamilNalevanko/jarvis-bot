@@ -3,7 +3,7 @@ const path = require('path'), {createCanvas, GlobalFonts} = require('@napi-rs/ca
 const F = path.join(__dirname, '_fonts');
 GlobalFonts.registerFromPath(path.join(F, 'Inter_500Medium.ttf'), 'JM'); GlobalFonts.registerFromPath(path.join(F, 'Inter_800ExtraBold.ttf'), 'JB');
 const C = {bg:'#0b1418', line:'rgba(151,255,228,.07)', text:'#e6f4f1', dim:'#7f9a9b', mint:'#97ffe4', up:'#3ddc97', dn:'#ff6b6b', amber:'#ffc95e'};
-const f = x => { x = +x; const a = Math.abs(x); const s = a >= 1000 ? x.toFixed(a >= 10000 ? 0 : 1).replace(/\.0$/, '') : String(+x.toPrecision(5)), [i, d] = s.split('.'); return i.replace(/\B(?=(\d{3})+$)/g, '\u00a0') + (d ? ',' + d : ''); };
+const {f} = require('./_fmt.js');
 function ring(g, x, y, r){ g.strokeStyle = C.mint; g.lineWidth = r * 0.26; g.beginPath(); g.arc(x, y, r * 0.87, 0, 7); g.stroke(); g.fillStyle = C.mint; g.beginPath(); g.arc(x, y, r * 0.39, 0, 7); g.fill(); }
 // p = plan or null; o = {coin, title, sub, tag, levels:[{y,label,color}]}
 function draw(candles, p, o){

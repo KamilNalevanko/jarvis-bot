@@ -11,6 +11,8 @@ function build(S){
   out.push('', `Na účte má $${S.equity.toFixed(0)} (${g >= 0 ? '+' : '−'}${sk(Math.abs(g))} %).`, '<i>Nie je to finančné poradenstvo.</i>');
   return out.join('\n');
 }
+let me = ''; // public @name, so the app can open the chat with a prepared message
+const botName = async () => me || (on() ? me = (await require('./_tg.js').call('getMe', {}).catch(() => ({}))).username || '' : '');
 async function alerts(T, w){ // everything that happened in the hourly candle closed at T
   const all = await loadAll([...COINS, ...w.coins]); let n = 0;
   for(const L of all) for(const p of L.calls){
@@ -33,7 +35,7 @@ async function priceAlerts(w){ // checked against the last closed hour and the p
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Cache-Control', 'no-store');
   const q = new URL(req.url, 'http://x').searchParams;
-  if(q.get('status')) return res.status(200).json({on:on()});
+  if(q.get('status')) return res.status(200).json({on:on(), bot:await botName()});
   if(!on()) return res.status(200).json({sent:0, error:'TG_TOKEN / TG_CHAT chýba'});
   try{
     if(q.get('test')){
