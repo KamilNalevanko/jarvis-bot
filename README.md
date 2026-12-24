@@ -1,5 +1,7 @@
 # J.A.R.V.I.S. server bot
 
+**Pullback calls** (`api/_calls.js` rules and simulator, `api/calls.js` for the app, `api/telegram.js` calls on request, hourly alerts in `api/notify.js`): a 48h move of at least 2.5 average daily ranges in the direction of the daily trend, limits at 0.618 and 0.786 of its retrace. Backtest 2020-2026 on 10 large coins: 475 trades, about +0.05 R per trade since 2024, not statistically proven.
+
 **Since 24 Dec 2026 the 24/7 demo bot runs on Vercel** (`api/bot.js`, Telegram in `api/notify.js`, rules in `api/_trend.js`): daily trend following on BTC and ETH. It replaced the 4h score setups, which averaged 0.00 R over 2020-2026 on 76 coins (`api/_core.js` is their old simulator). The GitHub Actions version below is switched off (old workflow kept in `bot/github-workflow.old.yml`).
 
 Each run:

@@ -4313,6 +4313,7 @@ function renderHome(){
     <div class="mkt"><span class="ic">${icon}</span><div>${mk}</div></div>
     ${macroWarn()}
     <div class="hcols"><div>${pos}
+    ${callsHtml()}
     ${srv.d?.pos ? `<div class="sv-sec"><span>🤖 ${tr('Trend bot', 'Trendový bot')}</span><button class="btn sm" data-gomine>${tr('Details', 'Detail')}</button></div>${srv.d.pos.map(p => `<div class="wrow" data-wchart="${esc(p.coin)}" style="flex-wrap:wrap"><span class="w1">${esc(p.coin)} ${trendBadge(p)}</span><span class="w2">${trendVotes(p)}</span><span class="hint" style="flex-basis:100%;margin:0">${trendFlip(p)}</span></div>`).join('')}` : ''}
     ${watchHtml()}
     ${prof().priceAlerts.length ? `<div class="wrow" style="cursor:default;flex-wrap:wrap;justify-content:flex-start"><span class="w1">🔔 ${tr('Alerts', 'Upozornenia')}</span>${prof().priceAlerts.slice(-8).map(a => `<button class="btn sm" data-pax="${a.id}" title="${tr('Remove', 'Zrušiť')}">${esc(cname(a.coin))} ${a.dir === 'above' ? '≥' : '≤'} ${fmt(a.price)} ✕</button>`).join('')}</div>` : ''}
@@ -4499,12 +4500,12 @@ function myStatsHtml(){
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-msd]'); if(!b) return; myStats.days = +b.dataset.msd; myStats.d = null; renderMine(); refreshMyStats(true); });
 /* ---- the 24/7 bot (demo money): /api/bot = daily BTC + ETH trend following (site/api/_trend.js) on real Hyperliquid prices, so it needs neither this page nor a PC ---- */
-const srv = {t:0, d:null, err:'', tg:null};
+const srv = {t:0, d:null, err:'', tg:null, calls:null};
 async function refreshSrv(force){
   if(!force && srv.d && Date.now() - srv.t < 120000) return;
   try{ const r = await fetch(API_BASE + '/api/bot'), j = await r.json(); if(!r.ok || j.error) throw new Error(j.error || 'bot ' + r.status); srv.d = j; srv.err = ''; srv.t = Date.now(); }
   catch(e){ srv.err = e.message; }
-  try{ srv.tg = (await (await fetch(API_BASE + '/api/notify?status=1')).json()).on; }catch(e){}
+  await Promise.allSettled([fetch(API_BASE + '/api/notify?status=1').then(r => r.json()).then(j => { srv.tg = j.on; }), fetch(API_BASE + '/api/calls').then(r => r.json()).then(j => { if(j.active) srv.calls = j; })]);
   if(document.body.dataset.view === 'mine') renderMine(); else if(document.body.dataset.view === 'home') renderHome(); else if(state.A) renderScenarios();
 }
 const trendOf = coin => srv.d?.pos?.find(p => p.coin === coin);
@@ -4512,6 +4513,18 @@ const trendBadge = p => `<span class="badge ${p.dir}">${p.dir === 'long' ? 'LONG
 const trendVotes = p => { const k = p.votes.filter(v => (v > 0) === (p.dir === 'long')).length; return k === 5 ? tr('strong trend', 'silný trend') : k === 4 ? tr('clear trend', 'jasný trend') : tr('weak trend', 'slabý trend'); };
 const trendFlip = p => `${tr('turns if the day closes', 'otočí sa, ak deň zavrie')} ${p.dir === 'long' ? tr('below', 'pod') : tr('above', 'nad')} <b>${fmt(p.flip)}</b>`;
 function trendLine(coin){ const p = trendOf(coin); return p ? `<div class="wx">🤖 Bot: <b class="${p.dir === 'long' ? 'up' : 'down'}">${p.dir === 'long' ? 'LONG' : 'SHORT'}</b>, ${trendFlip(p)}</div>` : ''; }
+// pullback calls (site/api/_calls.js): the same ones Telegram sends
+const callState = p => p.state === 'wait' ? tr('waiting for the entry', 'čaká na vstup') : p.hit ? tr('TP1 done, stop at entry', 'TP1 splnené, stop na vstupe') : p.f[1] ? tr('both entries filled', 'oba vstupy naplnené') : tr('entry 1 filled', 'vstup 1 naplnený');
+const rTxt = r => `<span class="${r >= 0 ? 'up' : 'down'}">${r >= 0 ? '+' : ''}${r.toFixed(2)}R</span>`;
+function callsHtml(){
+  const d = srv.calls; if(!d) return '';
+  return `<div class="sv-sec"><span>🎯 ${tr('Pullback calls', 'Cally na pullback')}</span>${d.stats.done ? `<small class="muted">${d.stats.done} ${tr('done', 'hotových')} · ${rTxt(d.stats.r)}</small>` : ''}</div>
+    ${d.active.map(p => `<div class="prow" data-wchart="${esc(p.coin)}" style="cursor:pointer"><span><b>${esc(p.coin)}</b> ${trendBadge(p)} <span class="muted">${callState(p)}</span></span><span>${p.state === 'open' ? rTxt(p.r) : ''}</span>
+      <span class="p2">${tr('entries', 'vstupy')} <b>${fmt(p.e[0])}</b> / <b>${fmt(p.e[1])}</b> · stop ${fmt(p.hit ? p.stop : p.sl)}<br>TP1 ${fmt(p.tp[0])} (${p.rr[0].toFixed(1)}R) · TP2 ${fmt(p.tp[1])} (${p.rr[1].toFixed(1)}R)</span></div>`).join('') || `<p class="hint">${tr('Nothing right now. It watches 10 big coins every hour and new calls also go to Telegram.', 'Teraz nič. Každú hodinu stráži 10 veľkých coinov, nový call príde aj na Telegram.')}</p>`}
+    ${fold('callh', tr('How the calls work and how they did', 'Ako cally fungujú a ako dopadli'), `<p>${tr('After a strong 48-hour move in the direction of the daily trend it waits for a pullback of about two thirds. Half at each entry, stop behind the start of the move. At TP1 take half and move the stop to entry.', 'Po silnom 48-hodinovom pohybe v smere denného trendu čaká na návrat asi o dve tretiny. Na každý vstup polovica, stop za začiatkom pohybu. Na TP1 zober polku a daj stop na vstup.')}</p>
+      <p>${tr('Backtest 2020–2026, 475 trades: about +0.05R per trade since 2024, TP1 reached in about 6 of 10. That is a small and unproven edge. Not financial advice.', 'Spätný test 2020–2026, 475 obchodov: od 2024 asi +0,05R na obchod, k TP1 došlo asi 6 z 10. Je to malá a nedokázaná výhoda. Nie je to finančné poradenstvo.')}</p>
+      ${d.last.map(p => `<div class="prow"><span><b>${esc(p.coin)}</b> ${trendBadge(p)}</span><span>${rTxt(p.r)}</span></div>`).join('')}`)}`;
+}
 function srvHtml(){
   const head = `<div class="sv-sec"><span>🤖 ${tr('Trend bot 24/7 · demo money', 'Trendový bot 24/7 · demo peniaze')}</span></div>`, d = srv.d;
   if(!d || !d.pos) return head + `<div class="empty2">${srv.err ? '⚠️ ' + tr('The bot is not answering, try again in a minute.', 'Bot neodpovedá, skús o minútu.') : '<span class="spin"></span>'}</div>`;
@@ -4526,7 +4539,7 @@ function srvHtml(){
       <p>${tr('Backtest with fees and funding. Worst drop 25 %. Only about 1 trade in 4 wins: many small losses, a few big wins. I picked it as the best of about ten approaches, so expect less in reality. Not financial advice.', 'Spätný test s poplatkami a fundingom. Najhorší prepad 25 %. Vyhrá len asi každý štvrtý obchod: veľa malých strát, pár veľkých ziskov. Vybraný je ako najlepší asi z desiatich prístupov, takže naživo čakaj menej. Nie je to finančné poradenstvo.')}</p>`)}`;
 }
 function tgHtml(){
-  if(srv.tg) return `<div class="sv-sec"><span>📲 Telegram</span><button class="btn sm" id="tgTest">${tr('Send a test', 'Poslať test')}</button></div><p class="hint">✅ ${tr('On. Once a day in the morning you get what the bot holds and what it changed.', 'Zapnuté. Raz denne ráno príde, čo bot drží a čo zmenil.')}</p>`;
+  if(srv.tg) return `<div class="sv-sec"><span>📲 Telegram</span><button class="btn sm" id="tgTest">${tr('Send a test', 'Poslať test')}</button></div><p class="hint">✅ ${tr('On. Send the bot a coin and it answers with a chart and a plan. New calls come on their own, the trend bot summary every morning.', 'Zapnuté. Napíš botovi coin a pošle graf s plánom. Nové cally prídu samy, prehľad trendového bota každé ráno.')}</p>`;
   return fold('tg', '📲 ' + tr('Signals to Telegram', 'Signály na Telegram'), `<ol class="steps">
     <li>${tr('In Telegram open <b>@BotFather</b>, send <b>/newbot</b> and copy the token.', 'V Telegrame otvor <b>@BotFather</b>, pošli <b>/newbot</b> a skopíruj token.')}</li>
     <li>${tr('Open your new bot and press <b>Start</b>. Then get your number from <b>@userinfobot</b>.', 'Otvor svojho nového bota a daj <b>Start</b>. Svoje číslo (Id) zistíš u <b>@userinfobot</b>.')}</li>
