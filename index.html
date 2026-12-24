@@ -788,7 +788,7 @@ const COLORS = ['#97fce4','#f0b95a','#a78bfa','#ed7088','#50d2c1','#7cc4ff'];
 const DEF_SETTINGS = {lang:'en', account:1000, risk:1, maxLev:25, minScore:11, coin:'BTC', tf:'1h', favs:['BTC','ETH','SOL','HYPE'],
   alerts:false, sound:true, scanMin:10, showVP:true, showZones:true, showEMA:true, showBox:true, aiKey:'',
   showInd:true, indOpen:false, showWhy:true, whyOpen:true, showCalc:true, showAI:true, uiScale:1, aiModel:'claude-haiku-5-5', aiNews:true, showPatterns:true, showMacro:true, adxMin:20};
-const DEF_AUTO = {on:false, risk:1, maxPos:3, dirCap:2, dayLoss:3, minScore:11, tf:'4h', every:15, v2:1, v3:1}; // Dec 2026 portfolio research (41 coins, 7 months): signals of 9-11 points averaged -0.04R, 11+ about +0.08R (not proven); 4h >= 11, daily trend on your side, ADX >= 20, max 3 open, max 2 one way
+const DEF_AUTO = {on:false, risk:1, maxPos:3, dirCap:2, dayLoss:3, minScore:11, tf:'4h', every:15, v2:1, v3:1}; // Dec 2026 portfolio research (41 coins, 7 months): signals of 9-11 points averaged -0.04R, 11+ about +0.08R; over 2020-2026 on 76 coins 11+ is 0.00R = no edge; 4h >= 11, daily trend on your side, ADX >= 20, max 3 open, max 2 one way
 function newPaper(bal){ bal = bal || 10000; return {start:bal, balance:bal, brackets:[], history:[], auto:{...DEF_AUTO}, created:Date.now()}; }
 let profiles = loadJSON('jv_profiles', null);
 function newProfile(name){
@@ -1628,7 +1628,7 @@ function multiTF(dir, entry){ // same direction judged on 1D, 4h and 1h with the
 function mtfVerdict(rows){
   const by = Object.fromEntries(rows.map(r => [r.tf, r.call])), d1 = by['1d'], h4 = by['4h'], h1 = by['1h'];
   const against = d1 && d1.score < 0;
-  if(h4?.vclass === 'valid') return {cls:'valid', use:'4h', text: tr('✅ <b>GO on the 4h plan.</b> The 4h setup is valid (best-tested timeframe).', '✅ <b>Ideme podľa 4h plánu.</b> 4h setup je platný (najlepšie otestovaný timeframe).') + (against ? tr(' The daily chart is against you, use half size.', ' Denný graf je proti tebe, daj polovičnú veľkosť.') : '')};
+  if(h4?.vclass === 'valid') return {cls:'valid', use:'4h', text: tr('✅ <b>GO on the 4h plan.</b> The 4h setup is valid (broke even in the long test, keep the risk small).', '✅ <b>Ideme podľa 4h plánu.</b> 4h setup je platný (v dlhom teste vyšiel na nulu, riskuj málo).') + (against ? tr(' The daily chart is against you, use half size.', ' Denný graf je proti tebe, daj polovičnú veľkosť.') : '')};
   if(h1?.vclass === 'valid' && h4?.vclass === 'watch') return {cls:'watch', use:'1h', text: tr('🟡 <b>Short-term trade only (1h).</b> 1h is valid, 4h is still forming. Smaller size, take profit faster.', '🟡 <b>Len krátkodobý obchod (1h).</b> 1h je platný, 4h sa ešte tvorí. Menšia pozícia, zisk vyber skôr.')};
   if(d1?.vclass === 'valid') return {cls:'watch', use:'1d', text: tr('🟡 <b>Swing trade (1D).</b> The daily setup is valid, but it needs a wide stop and patience. Use a smaller size.', '🟡 <b>Swing obchod (1D).</b> Denný setup je platný, ale chce široký stop a trpezlivosť. Daj menšiu pozíciu.')};
   if(h1?.vclass === 'valid') return {cls:'watch', use:'1h', text: tr('🟡 <b>Only 1h agrees.</b> 4h does not, so it is a risky scalp at best.', '🟡 <b>Súhlasí len 1h.</b> 4h nie, takže je to nanajvýš riskantný scalp.')};
@@ -2193,8 +2193,8 @@ function reliabilityNote(call){
     `<b>Track record:</b> on ${TFLABEL[call.tf]} these setups showed <b>no reliable edge</b> in an honest test. Use ${TFLABEL[call.tf]} for timing and take the trade only when 4h agrees.`,
     `<b>Ako dopadali:</b> na ${TFLABEL[call.tf]} tieto setupy v poctivom teste <b>nemali spoľahlivú výhodu</b>. ${TFLABEL[call.tf]} ber ako načasovanie a obchod ber, len keď súhlasí 4h.`)}</div>`;
   return `<div class="hint rel" style="margin:-2px 0 10px">📊 ${tr(
-    `<b>Track record</b> (7 months, 41 coins, as a real account): signals with 11+ points made about <b>+0.08 R</b> per trade, but the uncertainty is large (−0.12 to +0.28). A small, unproven edge: keep the risk at 1 %.`,
-    `<b>Ako to dopadalo</b> (7 mesiacov, 41 coinov, ako na skutočnom účte): signály s 11+ bodmi zarobili asi <b>+0,08 R</b> na obchod, ale neistota je veľká (−0,12 až +0,28). Malá a nepotvrdená výhoda: riskuj 1 %.`)}</div>`;
+    `<b>Track record</b> (2020–2026, 76 coins, about 3,500 trades with 11+ points): <b>0.00 R</b> on average after fees. No edge on its own: use it for levels and keep the risk at 1 % or less.`,
+    `<b>Ako to dopadalo</b> (2020–2026, 76 coinov, asi 3 500 obchodov s 11+ bodmi): v priemere <b>0,00 R</b> po poplatkoch. Samo o sebe bez výhody: ber to ako hladiny a riskuj najviac 1 %.`)}</div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ask]'); if(!b) return;
@@ -2430,12 +2430,12 @@ function renderScenarios(){
   const el = $('#scenCard'), A = state.A; if(!el || !A) return;
   state.scen = buildScenarios(A, state.coin);
   const lv = (k, v, c = '') => `<div class="${c}"><small>${k}</small><span>${v}</span></div>`;
-  const tag = x => x.kind === 'ran' ? `<span class="pill no">${tr('RAN', 'UTIEKLO')}</span>` : `<span class="pill ${x.call.vclass}">${x.call.vclass === 'valid' ? tr('TRADE', 'OBCHODUJ') : x.call.vclass === 'watch' ? tr('WAIT', 'ČAKAJ') : tr('NO', 'NIE')}</span>`;
+  const tag = x => x.kind === 'ran' ? `<span class="pill no">${tr('RAN', 'UTIEKLO')}</span>` : `<span class="pill ${x.call.vclass}">${x.call.vclass === 'valid' ? 'SETUP' : x.call.vclass === 'watch' ? tr('WAIT', 'ČAKAJ') : tr('NO', 'NIE')}</span>`;
   const cond = scenCond;
   const lq = state.liq && state.liq.coin === state.coin ? state.liq : null, mag = lq ? [lq.topS, lq.topL].filter(Boolean) : [];
   el.className = 'card ' + foldCls('scen');
   el.innerHTML = `<h3 data-fold="scen"><span>🧭 ${tr('Scenarios', 'Scenáre')} · ${esc(cname(state.coin))} ${TFLABEL[A.tf]}</span><span class="chev">▾</span></h3>
-    ${macroWarn()}${levelsRow(A)}<div class="fbody">${state.scen.some(x => x.call.vclass === 'valid') ? '' : pathsHtml(A, state.coin)}
+    ${macroWarn()}${levelsRow(A)}${trendLine(state.coin)}<div class="fbody">${state.scen.some(x => x.call.vclass === 'valid') ? '' : pathsHtml(A, state.coin)}
     ${state.scen.map((x, i) => { const c = x.call, p = c.plan; if(x.kind === 'ran' && state.scen.length > 2) return ''; return `<div class="scn ${x.kind === 'ran' ? 'ran' : ''}" data-scen="${i}" style="cursor:pointer">
       <div class="scn-h"><span class="badge ${c.dir}">${c.dir === 'long' ? 'LONG' : 'SHORT'}</span>${tag(x)}<span class="k">${c.score.toFixed(1)} / ${c.thr}</span></div>
       <div class="scn-if">${cond(x)}</div>
@@ -4294,7 +4294,7 @@ function renderHome(){
   const xs = scanCache['4h_xyz'], xValid = (xs?.rows || []).filter(r => r.vclass === 'valid' && !callStatus(r).far).sort((a, b) => a.plan.dist - b.plan.dist);
   homeCalls = [...near.map(x => x.c), ...far.map(x => x.c), ...xValid];
   const watch = rows.filter(r => r.vclass === 'watch').sort((a, b) => (b.score - b.thr) - (a.score - a.thr)).slice(0, 3);
-  const b = btcDay, mk = !b ? `<span class="spin"></span> ${tr('Reading the market…', 'Čítam trh…')}`
+  const bt = trendOf('BTC'), b = bt ? {score:bt.votes.reduce((x, y) => x + y, 0) >= 3 ? 2 : bt.votes.reduce((x, y) => x + y, 0) <= -3 ? -2 : 0} : btcDay, mk = !b ? `<span class="spin"></span> ${tr('Reading the market…', 'Čítam trh…')}`
     : b.score >= 2 ? tr('<b>Market is going up.</b> Prefer longs.', '<b>Trh ide hore.</b> Radšej longy.')
     : b.score <= -2 ? tr('<b>Market is going down.</b> Prefer shorts, careful with longs.', '<b>Trh ide dole.</b> Radšej shorty, s longami opatrne.')
     : tr('<b>Market is sideways.</b> Fewer good trades, be patient.', '<b>Trh ide do strany.</b> Menej dobrých obchodov, trpezlivosť.');
@@ -4313,13 +4313,15 @@ function renderHome(){
     <div class="mkt"><span class="ic">${icon}</span><div>${mk}</div></div>
     ${macroWarn()}
     <div class="hcols"><div>${pos}
+    ${srv.d?.pos ? `<div class="sv-sec"><span>🤖 ${tr('Trend bot', 'Trendový bot')}</span><button class="btn sm" data-gomine>${tr('Details', 'Detail')}</button></div>${srv.d.pos.map(p => `<div class="wrow" data-wchart="${esc(p.coin)}" style="flex-wrap:wrap"><span class="w1">${esc(p.coin)} ${trendBadge(p)}</span><span class="w2">${trendVotes(p)}</span><span class="hint" style="flex-basis:100%;margin:0">${trendFlip(p)}</span></div>`).join('')}` : ''}
     ${watchHtml()}
     ${prof().priceAlerts.length ? `<div class="wrow" style="cursor:default;flex-wrap:wrap;justify-content:flex-start"><span class="w1">🔔 ${tr('Alerts', 'Upozornenia')}</span>${prof().priceAlerts.slice(-8).map(a => `<button class="btn sm" data-pax="${a.id}" title="${tr('Remove', 'Zrušiť')}">${esc(cname(a.coin))} ${a.dir === 'above' ? '≥' : '≤'} ${fmt(a.price)} ✕</button>`).join('')}</div>` : ''}
-    ${srv.d?.open?.length ? `<div class="wrow" data-gomine><span class="w1">🤖 Demo bot</span><span class="w2">${srv.d.open.map(b => `${esc(cname(b.coin))} ${b.dir === 'long' ? 'L' : 'S'} ${b.R != null ? (b.R >= 0 ? '+' : '') + b.R.toFixed(1) + 'R' : tr('waiting', 'čaká')}`).join(' · ')}</span></div>` : ''}</div><div>
-    <div class="sv-sec"><span>🎯 ${tr('Trades', 'Obchody')} (${nF})</span><button class="btn sm" id="hRefresh">↻ ${sc ? new Date(sc.t).toLocaleTimeString(LANG === 'sk' ? 'sk-SK' : 'en-GB', {hour:'2-digit', minute:'2-digit'}) : ''}</button></div>
+    </div><div>
+    <div class="sv-sec"><span>🎯 ${tr('Chart ideas', 'Nápady z grafu')} (${nF})</span><button class="btn sm" id="hRefresh">↻ ${sc ? new Date(sc.t).toLocaleTimeString(LANG === 'sk' ? 'sk-SK' : 'en-GB', {hour:'2-digit', minute:'2-digit'}) : ''}</button></div>
+    <p class="hint" style="margin:0 0 10px">${tr('Levels and plans for your own decision. In a 7-year test they broke even, so they are not signals.', 'Hladiny a plány pre tvoje vlastné rozhodnutie. V 7-ročnom teste vyšli na nulu, takže to nie sú signály.')}</p>
     ${!sc ? `<div class="empty2"><span class="spin"></span> ${tr('Scanning 30 coins, about a minute…', 'Skenujem 30 coinov, asi minútu…')}</div>`
       : nF ? near.map((x, i) => card(x.c, i)).join('')
-      : `<div class="empty2">${tr('Nothing worth taking now. Good setups come a few times a week.', 'Teraz nič, čo by stálo za to. Dobré setupy prídu pár razy do týždňa.')}</div>`}
+      : `<div class="empty2">${tr('No clean setup on the chart now.', 'Teraz na grafe nie je čistý setup.')}</div>`}
     ${nF || far.length ? szBar('szh') : ''}
     ${far.length ? fold('far', `⏳ ${tr('Far from price', 'Ďaleko od ceny')} (${far.length})`, far.map((x, i) => card(x.c, nF + i)).join('')) : ''}
     ${almost.length ? fold('almost', `👀 ${tr('Almost ready', 'Skoro hotové')} (${almost.length})`, almost.map(c => `<div class="wrow" data-wcoin="${esc(c.coin)}"><span class="w1">${esc(c.coin)} <span class="badge ${c.dir}">${c.dir === 'long' ? 'L' : 'S'}</span></span><span class="w2">${shortCond(c)}</span></div>`).join('')) : ''}
@@ -4328,7 +4330,7 @@ function renderHome(){
     ${pos ? '' : fold('guard', '🛡️ ' + tr('Watch my open positions', 'Strážiť moje pozície'), guardHtml())}
     ${fold('help', '❔ ' + tr('How it works', 'Ako to funguje'), `
       <p>${tr('<b>Entry</b> is usually a limit order: place it and wait. <b>Stop</b> always goes in with it. At <b>Target 1</b> take half and move the stop to entry, the rest closes at <b>Target 2</b>. <b>RR 2.5</b> = you risk 10 $ to make 25 $.', '<b>Vstup</b> je väčšinou limitka: zadáš ju a čakáš. <b>Stop</b> daj vždy hneď s ňou. Na <b>Cieli 1</b> zober polovicu a stop posuň na vstup, zvyšok zavri na <b>Cieli 2</b>. <b>RR 2,5</b> = riskuješ 10 $, môžeš zarobiť 25 $.')}</p>
-      <p>${tr('In the test the edge was small and not certain: risk at most 1 % of the account per trade. This is not financial advice.', 'V teste bola výhoda malá a nie je istá: riskuj najviac 1 % účtu na obchod. Nie je to finančné poradenstvo.')}</p>`)}`;
+      <p>${tr('The trend bot is the only part that made money in the long test. Chart ideas broke even: risk at most 1 % of the account on them. This is not financial advice.', 'V dlhom teste zarábal len trendový bot. Nápady z grafu vyšli na nulu: riskuj na ne najviac 1 % účtu. Nie je to finančné poradenstvo.')}</p>`)}`;
 }
 /* ---- position guard: the open MAINNET positions of a wallet (read-only, public address only), with a stop for each ---- */
 const guard = {t:0, rows:null, err:'', busy:false};
@@ -4496,28 +4498,35 @@ function myStatsHtml(){
     <p class="hint">${tr('From your public Hyperliquid fill history (mainnet), fees included. Closing fills on one coin within 15 minutes count as one trade.', 'Z verejnej histórie tvojich obchodov na Hyperliquide (mainnet), po poplatkoch. Zatváracie obchody na jednom coine do 15 minút sa rátajú ako jeden obchod.')}${myStats.d.n >= 2000 ? ' ' + tr('Hyperliquid returns at most 2000 fills, so this covers only the most recent part of the period.', 'Hyperliquid vráti najviac 2000 fillov, takže je to len novšia časť obdobia.') : ''}</p>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-msd]'); if(!b) return; myStats.days = +b.dataset.msd; myStats.d = null; renderMine(); refreshMyStats(true); });
-/* ---- the 24/7 bot (demo money): /api/bot replays the tested rules on real Hyperliquid candles, so it needs neither this page nor a PC ---- */
+/* ---- the 24/7 bot (demo money): /api/bot = daily BTC + ETH trend following (site/api/_trend.js) on real Hyperliquid prices, so it needs neither this page nor a PC ---- */
 const srv = {t:0, d:null, err:'', tg:null};
 async function refreshSrv(force){
   if(!force && srv.d && Date.now() - srv.t < 120000) return;
   try{ const r = await fetch(API_BASE + '/api/bot'), j = await r.json(); if(!r.ok || j.error) throw new Error(j.error || 'bot ' + r.status); srv.d = j; srv.err = ''; srv.t = Date.now(); }
   catch(e){ srv.err = e.message; }
   try{ srv.tg = (await (await fetch(API_BASE + '/api/notify?status=1')).json()).on; }catch(e){}
-  if(document.body.dataset.view === 'mine') renderMine(); else if(document.body.dataset.view === 'home') renderHome();
+  if(document.body.dataset.view === 'mine') renderMine(); else if(document.body.dataset.view === 'home') renderHome(); else if(state.A) renderScenarios();
 }
+const trendOf = coin => srv.d?.pos?.find(p => p.coin === coin);
+const trendBadge = p => `<span class="badge ${p.dir}">${p.dir === 'long' ? 'LONG' : 'SHORT'}</span>`;
+const trendVotes = p => { const k = p.votes.filter(v => (v > 0) === (p.dir === 'long')).length; return k === 5 ? tr('strong trend', 'silný trend') : k === 4 ? tr('clear trend', 'jasný trend') : tr('weak trend', 'slabý trend'); };
+const trendFlip = p => `${tr('turns if the day closes', 'otočí sa, ak deň zavrie')} ${p.dir === 'long' ? tr('below', 'pod') : tr('above', 'nad')} <b>${fmt(p.flip)}</b>`;
+function trendLine(coin){ const p = trendOf(coin); return p ? `<div class="wx">🤖 Bot: <b class="${p.dir === 'long' ? 'up' : 'down'}">${p.dir === 'long' ? 'LONG' : 'SHORT'}</b>, ${trendFlip(p)}</div>` : ''; }
 function srvHtml(){
-  const head = `<div class="sv-sec"><span>🤖 ${tr('Bot 24/7 · demo money', 'Bot 24/7 · demo peniaze')}</span></div>`, d = srv.d;
-  if(!d) return head + `<div class="empty2">${srv.err ? '⚠️ ' + tr('The bot is not answering, try again in a minute.', 'Bot neodpovedá, skús o minútu.') : '<span class="spin"></span>'}</div>`;
-  const day = t => new Date(t).toLocaleDateString(LANG === 'sk' ? 'sk-SK' : 'en-GB', {day:'numeric', month:'numeric'}), R = v => `<span class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '+' : ''}${v.toFixed(2)}R</span>`;
-  const why = {TP2:tr('target 2', 'cieľ 2'), SL:'stop', BE:tr('half at target 1', 'polovica na cieli 1')}, bd = b => `<b>${esc(cname(b.coin))}</b> <span class="badge ${b.dir}">${b.dir === 'long' ? 'LONG' : 'SHORT'}</span>`;
-  const open = d.open.map(b => `<div class="prow"><span>${bd(b)}</span><span>${b.R != null ? R(b.R) : `<span class="muted">${tr('waiting', 'čaká')}</span>`}</span><span class="p2">${tr('entry', 'vstup')} ${fmt(b.avg ?? b.e1)} · stop ${fmt(b.sl)} · ${tr('targets', 'ciele')} ${fmt(b.tp1)} / ${fmt(b.tp2)}</span></div>`).join('');
-  const pnl = d.equity - d.start;
-  return head + `<div class="bal"><div><small>${tr('Account', 'Účet')} (${tr('started with', 'začal s')} ${fmtUsd(d.start)})</small><b>${fmtUsd(d.equity)} <span class="${pnl >= 0 ? 'up' : 'down'}" style="font-size:13px">${pnl >= 0 ? '+' : ''}${(pnl / d.start * 100).toFixed(1)} %</span></b></div><div><small>${tr('Trades since', 'Obchody od')} ${day(d.from)}</small><b>${d.stats.n}${d.stats.n ? ` · ${Math.round(d.stats.win * 100)} % ✓` : ''}</b></div></div>
-    <div style="margin-top:10px">${open || `<div class="empty2">${tr('No open trade, waiting for a good setup.', 'Žiadny otvorený obchod, čaká na dobrý setup.')}</div>`}</div>
-    ${d.closed.length ? fold('srvh', `${tr('Closed trades', 'Zavreté obchody')} (${d.closed.length})`, d.closed.map(x => `<div class="prow"><span>${bd(x)} <span class="muted">${day(x.closed)} · ${why[x.why] || x.why}</span></span><span>${R(x.R)}</span></div>`).join('') + `<p class="hint">${tr('Calculated on our server from real Hyperliquid candles with the tested rules. R = how much it risked on the trade.', 'Počíta sa na našom serveri zo skutočných sviečok Hyperliquidu podľa otestovaných pravidiel. R = koľko na obchod riskoval.')}</p>`) : ''}`;
+  const head = `<div class="sv-sec"><span>🤖 ${tr('Trend bot 24/7 · demo money', 'Trendový bot 24/7 · demo peniaze')}</span></div>`, d = srv.d;
+  if(!d || !d.pos) return head + `<div class="empty2">${srv.err ? '⚠️ ' + tr('The bot is not answering, try again in a minute.', 'Bot neodpovedá, skús o minútu.') : '<span class="spin"></span>'}</div>`;
+  const day = t => new Date(t).toLocaleDateString(LANG === 'sk' ? 'sk-SK' : 'en-GB', {day:'numeric', month:'numeric'}), money = v => `<span class="${v >= 0 ? 'up' : 'down'}">${fmtUsd(v, true)}</span>`, pnl = d.equity - d.start;
+  return head + `<div class="bal"><div><small>${tr('Account', 'Účet')} (${tr('started with', 'začal s')} ${fmtUsd(d.start)})</small><b>${fmtUsd(d.equity)} <span class="${pnl >= 0 ? 'up' : 'down'}" style="font-size:13px">${pnl >= 0 ? '+' : ''}${(pnl / d.start * 100).toFixed(1)} %</span></b></div><div><small>${tr('Closed trades since', 'Zavreté obchody od')} ${day(d.from)}</small><b>${d.stats.n}${d.stats.n ? ` · ${Math.round(d.stats.win * 100)} % ✓` : ''}</b></div></div>
+    <div style="margin-top:10px">${d.pos.map(p => `<div class="prow"><span><b>${esc(p.coin)}</b> ${trendBadge(p)} <span class="muted">${trendVotes(p)}</span></span><span>${money(p.pnl)}</span><span class="p2">${tr('since', 'od')} ${day(p.since)} ${tr('at', 'za')} ${fmt(p.e)} · ${tr('size', 'veľkosť')} ${Math.round(Math.abs(p.w) * 100)} % ${tr('of the account', 'účtu')}<br>${trendFlip(p)}</span></div>`).join('')}</div>
+    ${d.hist.length ? fold('srvh', `${tr('Closed trades', 'Zavreté obchody')} (${d.stats.n})`, d.hist.map(x => `<div class="prow"><span><b>${esc(x.coin)}</b> ${trendBadge(x)} <span class="muted">${day(x.opened)} – ${day(x.closed)}</span></span><span>${money(x.pnl)}</span></div>`).join('')) : ''}
+    ${fold('srvt', '📊 ' + tr('How it trades and how it did', 'Ako obchoduje a ako dopadal'), `
+      <p>${tr('Once a day it checks whether BTC and ETH are above or below their price 10, 20, 30, 60 and 90 days ago. The majority decides long or short. The clearer the trend and the calmer the market, the bigger the size. It has no target: it holds while the trend lasts.', 'Raz denne pozrie, či sú BTC a ETH nad alebo pod cenou spred 10, 20, 30, 60 a 90 dní. Väčšina rozhodne o longu alebo shorte. Čím jasnejší trend a pokojnejší trh, tým väčšia veľkosť. Cieľ nemá, drží, kým trend trvá.')}</p>
+      <div class="prow"><span>2021 · 2022 · 2023</span><span class="up">+26 % · +2 % · +7 %</span></div>
+      <div class="prow"><span>2024 · 2025 · 2026</span><span class="up">+21 % · +12 % · +27 %</span></div>
+      <p>${tr('Backtest with fees and funding. Worst drop 25 %. Only about 1 trade in 4 wins: many small losses, a few big wins. I picked it as the best of about ten approaches, so expect less in reality. Not financial advice.', 'Spätný test s poplatkami a fundingom. Najhorší prepad 25 %. Vyhrá len asi každý štvrtý obchod: veľa malých strát, pár veľkých ziskov. Vybraný je ako najlepší asi z desiatich prístupov, takže naživo čakaj menej. Nie je to finančné poradenstvo.')}</p>`)}`;
 }
 function tgHtml(){
-  if(srv.tg) return `<div class="sv-sec"><span>📲 Telegram</span><button class="btn sm" id="tgTest">${tr('Send a test', 'Poslať test')}</button></div><p class="hint">✅ ${tr('On. New trades and results arrive after every 4h candle.', 'Zapnuté. Nové obchody a výsledky chodia po každej 4h sviečke.')}</p>`;
+  if(srv.tg) return `<div class="sv-sec"><span>📲 Telegram</span><button class="btn sm" id="tgTest">${tr('Send a test', 'Poslať test')}</button></div><p class="hint">✅ ${tr('On. Once a day in the morning you get what the bot holds and what it changed.', 'Zapnuté. Raz denne ráno príde, čo bot drží a čo zmenil.')}</p>`;
   return fold('tg', '📲 ' + tr('Signals to Telegram', 'Signály na Telegram'), `<ol class="steps">
     <li>${tr('In Telegram open <b>@BotFather</b>, send <b>/newbot</b> and copy the token.', 'V Telegrame otvor <b>@BotFather</b>, pošli <b>/newbot</b> a skopíruj token.')}</li>
     <li>${tr('Open your new bot and press <b>Start</b>. Then get your number from <b>@userinfobot</b>.', 'Otvor svojho nového bota a daj <b>Start</b>. Svoje číslo (Id) zistíš u <b>@userinfobot</b>.')}</li>
@@ -4547,13 +4556,17 @@ function renderMine(){
     ${fold('demo', `🧪 ${tr('My demo account', 'Môj demo účet')}: <b>${fmtUsd(eq)}</b> ${Math.abs(pnl) >= 0.01 ? money(pnl) : ''}`, `
       ${open.map(bRow).join('') || `<p class="hint">${tr('Open a demo trade with 🧪 Demo on Today.', 'Demo obchod otvoríš cez 🧪 Demo v Dnes.')}</p>`}
       ${hist.map(x => `<div class="prow"><span><b>${esc(x.coin)}</b> <span class="badge ${x.dir}">${x.dir === 'long' ? 'L' : 'S'}</span> <span class="muted">${REASON()[x.reason] || x.reason}</span></span><span>${money(x.pnl)}</span></div>`).join('')}
-      <div class="wrow" style="cursor:default;margin-top:10px"><span class="w2" style="text-align:left">${tr('Autopilot while this page is open', 'Autopilot, kým je stránka otvorená')}</span><button class="btn sm${a.on ? ' fill' : ''}" id="mAuto">${a.on ? tr('ON', 'ZAPNUTÝ') : tr('OFF', 'VYPNUTÝ')}</button></div>`, open.length > 0)}
+      <div class="wrow" style="cursor:default;margin-top:10px"><span class="w2" style="text-align:left">${tr('Autopilot on chart ideas (no edge in the test)', 'Autopilot na nápady z grafu (v teste bez výhody)')}</span><button class="btn sm${a.on ? ' fill' : ''}" id="mAuto">${a.on ? tr('ON', 'ZAPNUTÝ') : tr('OFF', 'VYPNUTÝ')}</button></div>`, open.length > 0)}
     <div style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="mPro">${tr('Pro view', 'Pro zobrazenie')}</button></div>`;
 }
 document.addEventListener('click', e => {
   if(e.target.closest('#mAuto')){ $('#aOn').click(); setTimeout(renderMine, 50); }
   if(e.target.closest('#mPro')){ setMode(false); openTab('demo'); document.querySelector('#tabs').scrollIntoView({block:'start'}); }
 });
+function trendAsk(dir){ // does the idea agree with the tested trend bot?
+  const p = trendOf(state.coin); if(!p) return '';
+  const ok = p.dir === dir; return `<div class="sc-st ${ok ? 'go' : 'gone'}" style="margin-bottom:10px">🤖 ${ok ? tr('With the trend bot', 'V smere trendového bota') : tr('Against the trend bot, it holds ', 'Proti trendovému botovi, ten drží ') + p.dir.toUpperCase()}, ${trendFlip(p)}.</div>`;
+}
 function nowAnswer(dir, entry){ // "if I enter right now": market entry vs the patient plan, judged like the backtest (same stop and targets)
   const A = state.A; if(!A) return '';
   const s = dir === 'long' ? 1 : -1, P = entry ?? midOf(state.coin) ?? A.P;
@@ -4592,7 +4605,7 @@ function renderAsk(){
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-sask]'); if(!b) return;
   $('#ideaDir').value = b.dataset.sask; $('#ideaText').value = ''; $('#ideaEntry').value = $('#askEntry').value;
-  if(checkIdea()){ $('#askOut').innerHTML = nowAnswer(b.dataset.sask, $('#askEntry').value.trim() ? num($('#askEntry').value) : null) + `<details class="help" style="margin-top:4px"><summary>${tr('Why: reasons for and against, 1D / 4h / 1h', 'Prečo: dôvody za a proti, 1D / 4h / 1h')}</summary>${$('#ideaOut').innerHTML}</details>`; }
+  if(checkIdea()){ $('#askOut').innerHTML = trendAsk(b.dataset.sask) + nowAnswer(b.dataset.sask, $('#askEntry').value.trim() ? num($('#askEntry').value) : null) + `<details class="help" style="margin-top:4px"><summary>${tr('Why: reasons for and against, 1D / 4h / 1h', 'Prečo: dôvody za a proti, 1D / 4h / 1h')}</summary>${$('#ideaOut').innerHTML}</details>`; }
   else $('#askOut').innerHTML = `<div class="empty2">${tr('Wait a moment, the chart is still loading.', 'Chvíľu počkaj, graf sa ešte načítava.')}</div>`;
 });
 function setView(v){
@@ -4600,6 +4613,7 @@ function setView(v){
   $$('#snav button').forEach(b => b.classList.toggle('on', b.dataset.sv === v));
   if(v === 'home'){ renderHome(); refreshSrv(); loadBtcDay(); refreshGuard(); refreshWatch(); refreshWhales(); setTimeout(refreshXyz, scanCache['4h'] ? 5000 : 65000); if(!scanCache['4h'] || Date.now() - scanCache['4h'].t > 10 * 60000) refreshTop(); }
   if(v === 'mine'){ renderMine(); refreshMyStats(); refreshSrv(); }
+  if(v === 'chart' || v === 'ask') refreshSrv();
   if(v === 'chart'){ renderChips(); if(state.fitPending) setTimeout(() => { chart.resize(chartEl.clientWidth, chartEl.clientHeight); fitChart(); }, 60); }
   if(v === 'ask'){ renderAsk(); $('#askOut').innerHTML = ''; if(state.tf !== '4h'){ state.tf = '4h'; S().tf = '4h'; syncCoinUI(); load(); } } // answers on 4h, the tested timeframe
   document.querySelector('header').scrollIntoView({block:'start'});

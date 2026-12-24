@@ -1,42 +1,10 @@
 {
   "functions": {
-    "api/bot.js": {
-      "maxDuration": 120,
-      "includeFiles": "index.html"
-    },
-    "api/notify.js": {
-      "maxDuration": 120,
-      "includeFiles": "index.html"
-    },
-    "api/cron/*.js": {
-      "maxDuration": 120,
-      "includeFiles": "index.html"
-    }
+    "api/bot.js": { "maxDuration": 60 },
+    "api/notify.js": { "maxDuration": 60 },
+    "api/cron/*.js": { "maxDuration": 60 }
   },
   "crons": [
-    {
-      "path": "/api/cron/00",
-      "schedule": "0 0 * * *"
-    },
-    {
-      "path": "/api/cron/04",
-      "schedule": "0 4 * * *"
-    },
-    {
-      "path": "/api/cron/08",
-      "schedule": "0 8 * * *"
-    },
-    {
-      "path": "/api/cron/12",
-      "schedule": "0 12 * * *"
-    },
-    {
-      "path": "/api/cron/16",
-      "schedule": "0 16 * * *"
-    },
-    {
-      "path": "/api/cron/20",
-      "schedule": "0 20 * * *"
-    }
+    { "path": "/api/cron/08", "schedule": "0 8 * * *" }
   ]
 }
