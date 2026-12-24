@@ -32,6 +32,13 @@ async function priceAlerts(w){ // checked against the last closed hour and the p
   await send(hit.map(([a, px]) => `🔔 <b>${name(a.coin)}</b> ${a.up ? 'vystúpil na' : 'klesol na'} ${f(a.px)}. Teraz je ${f(px)}. Plán dostaneš, keď napíšeš ${name(a.coin)}.`).join('\n'), {disable_notification:night()});
   const m = require('./_watch.js'), now = await m.read(); now.alerts = now.alerts.filter(x => !hit.some(([a]) => a.coin === x.coin && a.px === x.px)); await m.write(now); return 1;
 }
+async function guard(){ // the owner's open positions: missing stop, liquidation too close
+  const m = require('./_watch.js'), w = await m.read(); if(!w.wallet) return 0;
+  const g = require('./_guard.js'), r = g.warnings(await g.positions(w.wallet), w.told);
+  if(r.text) await send(r.text, {disable_notification:night()});
+  if(r.told.join() !== w.told.join()){ w.told = r.told; await m.write(w); }
+  return r.text ? 1 : 0;
+}
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Cache-Control', 'no-store');
   const q = new URL(req.url, 'http://x').searchParams;
@@ -49,6 +56,7 @@ module.exports = async (req, res) => {
     if(new Date(T).getUTCHours() === 8) await state().then(S => send(build(S))).then(() => n++).catch(e => err.push(e.message));
     const w = await require('./_watch.js').read().catch(e => { err.push(e.message); return {coins:[], alerts:[]}; });
     await priceAlerts(w).then(k => n += k).catch(e => err.push(e.message));
+    await guard().then(k => n += k).catch(e => err.push(e.message));
     await alerts(T, w).then(k => n += k).catch(e => err.push(e.message));
     if(err.length) console.error(err.join(' | '));
     res.status(err.length ? 502 : 200).json({sent:n, err});

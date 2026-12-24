@@ -9,7 +9,7 @@ async function call(method, body){
   if(!j || !j.ok) throw new Error('Telegram ' + method + ' ' + (r ? r.status : 'offline') + (r && r.status === 401 ? ' (zlý token)' : r && r.status === 403 ? ' (zlé TG_CHAT, alebo si botovi nedal Start)' : j ? ' ' + j.description : ''));
   return j.result;
 }
-const KEYS = {keyboard:[[{text:'BTC'}, {text:'ETH'}, {text:'SOL'}], [{text:'🎯 Cally'}, {text:'📌 Strážim'}], [{text:'🤖 Trend bot'}, {text:'📊 Výsledky'}, {text:'❔ Pomoc'}]], resize_keyboard:true, is_persistent:true, input_field_placeholder:'Napíš coin, napr. ZEC'};
+const KEYS = {keyboard:[[{text:'BTC'}, {text:'ETH'}, {text:'SOL'}], [{text:'🎯 Cally'}, {text:'📌 Strážim'}], [{text:'💼 Moje pozície'}, {text:'🎲 Šanca'}], [{text:'🤖 Trend bot'}, {text:'📊 Výsledky'}, {text:'❔ Pomoc'}]], resize_keyboard:true, is_persistent:true, input_field_placeholder:'Napíš coin, napr. ZEC'};
 const night = () => { const h = +new Intl.DateTimeFormat('en-GB', {hour:'2-digit', hourCycle:'h23', timeZone:'Europe/Bratislava'}).format(new Date()); return h >= 22 || h < 7; };
 const send = (text, o = {}) => call('sendMessage', {chat_id:process.env.TG_CHAT, text, parse_mode:'HTML', link_preview_options:{is_disabled:true}, reply_markup:KEYS, ...o});
 async function photo(png, text, o = {}){ // o.inline = buttons under the message

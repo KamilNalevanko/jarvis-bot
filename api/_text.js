@@ -1,5 +1,5 @@
 // Words for Telegram: turns prices and calls into short Slovak messages.
-const {leg, plan, KA, KB, E, SL, D} = require('./_calls.js'), {active, COINS} = require('./_hl.js'), {f} = require('./_fmt.js');
+const {leg, plan, KA, KB, E, SL, D} = require('./_calls.js'), {active, COINS} = require('./_hl.js'), {f} = require('./_fmt.js'), {vol, chance, say} = require('./_odds.js');
 const sk = (x, n = 1) => x.toFixed(n).replace('.', ','), pct = (a, b) => sk(Math.abs(a / b - 1) * 100) + ' %', R = x => (x >= 0 ? '+' : '−') + sk(Math.abs(x), 2) + 'R';
 const name = c => c.replace('xyz:', '').replace(/^k(?=[A-Z])/, '1000'), side = d => d > 0 ? 'LONG' : 'SHORT', dot = d => d > 0 ? '🟢' : '🔴';
 const raw = x => `<code>${+(+x).toPrecision(5)}</code>`; // plain digits, one tap copies them
@@ -53,8 +53,10 @@ function analyze(L, bot){
     return {p:live, plans:[{...live, kind:'call', now:false}], tag:side(live.dir), sub:'Aktívny call: ' + STATE(live), text:`${base}\n\n${dot(live.dir)} <b>Aktívny call ${side(live.dir)}</b>: ${STATE(live)}.${now}\n${levels(live)}\n\n${live.q ? 'Ak v ňom ešte nie si, nenaháňaj ho a počkaj na ďalší.' : HOW + ' ' + size(live)}${against(live) ? '\n⚠️ Ide to proti dennému trendu, zváž menšiu pozíciu.' : ''}\n\n<i>${mine ? un.trim() : PROOF} ${NOTE}</i>`};
   }
   const g = leg(c, c.length - 1), P = {1:sidePlan(L, 1, g), '-1':sidePlan(L, -1, g)}, t = d.v > 0 ? 1 : -1, strong = [1, -1].find(s => P[s].kind === 'strong'), s = strong || t, p = P[s], q = P[-s];
-  const verdict = strong ? `Chystá sa ${side(s)}. Pohyb bol silný, čakám už len na návrat ceny do zóny.` : p.now ? `Skôr ${side(s)}, lebo ide s trendom. Cena je v zóne, ale silný pohyb pred tým nebol. Buď malá pozícia, alebo počkaj na plný call.` : `Teraz počkať. Ak cena príde do zóny, skôr ${side(s)}, lebo ide s trendom.`;
-  const block = x => `${dot(x.dir)} <b>${side(x.dir)}</b>, ${where(x)}\n${levels(x)}`;
+  const v = vol(L);
+  const verdict = strong ? `Chystá sa ${side(s)}. Pohyb bol silný, čakám už len na návrat ceny do zóny.` : p.now && v && chance(v, L.px, p.sl, 3) >= .5 ? `Teraz radšej počkať. Trend praje strane ${side(s)}, ale stop by bol tak blízko, že ho ľahko trafí aj bežný výkyv.` : p.now ? `Skôr ${side(s)}, lebo ide s trendom. Cena je v zóne, ale silný pohyb pred tým nebol. Buď malá pozícia, alebo počkaj na plný call.` : `Teraz počkať. Ak cena príde do zóny, skôr ${side(s)}, lebo ide s trendom.`;
+  const tight = x => x.now && v && chance(v, L.px, x.sl, 3) >= .5, odds = x => tight(x) ? `\n⚠️ Stop je blízko. Bežný výkyv ho do 3 dní trafí so šancou ${say(chance(v, L.px, x.sl, 3))}${x.rr[0] >= 3 ? ", preto vyzerá pomer zisku tak dobre" : ""}.` : x.now || !v ? '' : `\nŠanca, že cena príde na vstup do 3 dní: ${say(chance(v, L.px, x.e[0], 3))}`;
+  const block = x => `${dot(x.dir)} <b>${side(x.dir)}</b>, ${where(x)}\n${levels(x)}${odds(x)}`;
   return {p, plans:[p, q], near:!p.now ? p.e[0] : !q.now ? q.e[0] : 0, tag:side(s), sub:(strong ? 'Chystá sa, čaká sa na vstup' : 'Nápad') + (p.now ? ', cena je v zóne' : ''), strong:!!strong,
     text:`${base}\n\n<b>Môj názor:</b> ${verdict}\n\n${block(p)}\n\n${block(q)}\n\n${size(p)}\n\n<i>${strong ? 'Hotový call to ešte nie je, čísla sa môžu posunúť.' : 'Sú to úrovne z grafu. V teste takéto nápady v priemere mierne prerobili. Plný call príde až po silnom pohybe.'}${un} ${NOTE}</i>`};
 }

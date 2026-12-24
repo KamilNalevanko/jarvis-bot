@@ -4374,8 +4374,9 @@ async function refreshGuard(force){
   if(guard.busy || (!force && guard.rows && Date.now() - guard.t < 60000)) return;
   guard.busy = true;
   try{
-    const [st, oo] = await Promise.all([mainInfo({type:'clearinghouseState', user:addr}), mainInfo({type:'frontendOpenOrders', user:addr}).catch(() => [])]);
-    const pos = (st.assetPositions || []).map(x => x.position).filter(p => +p.szi);
+    const both = async type => Promise.all([mainInfo({type, user:addr}), mainInfo({type, user:addr, dex:'xyz'}).catch(() => null)]);
+    const [sts, oos] = await Promise.all([both('clearinghouseState'), both('frontendOpenOrders').catch(() => [])]), oo = oos.flatMap(x => x || []);
+    const pos = sts.flatMap(x => x?.assetPositions || []).map(x => x.position).filter(p => +p.szi);
     const rows = [];
     for(const p of pos){
       const coin = p.coin, sz = +p.szi, dir = sz > 0 ? 'long' : 'short', s = sz > 0 ? 1 : -1, entry = +p.entryPx, val = +p.positionValue, P = Math.abs(val / sz);
@@ -4383,9 +4384,9 @@ async function refreshGuard(force){
       const a4 = C4.length > 20 ? atr(C4).at(-1) : P * 0.02;
       const stops = (oo || []).filter(o => o.coin === coin && o.isTrigger && o.reduceOnly !== false && /stop/i.test(o.orderType || ''));
       const exch = stops.length ? +stops.map(o => +o.triggerPx).sort((a, b) => s > 0 ? b - a : a - b)[0] : null;
-      const sugg = guardStop(dir, P, C1, a4), ahead = s * (P - entry) / a4;
+      const sugg = (await getPlan(coin), calmStop(coin, dir, P)) ?? guardStop(dir, P, C1, a4), ahead = s * (P - entry) / a4;
       rows.push({coin, dir, lev:p.leverage?.value || null, entry, P, val, upnl:+p.unrealizedPnl, liq:p.liquidationPx ? +p.liquidationPx : null,
-        exch, sugg, lossSugg:Math.abs(sz) * (sugg - entry) * s, lossExch:exch != null ? Math.abs(sz) * (exch - entry) * s : null, ahead, volPct:a4 / P * 100});
+        exch, sugg, lossSugg:Math.abs(sz) * ((+p.liquidationPx > 0 && s * (sugg - p.liquidationPx) <= 0 ? +p.liquidationPx : sugg) - entry) * s, lossExch:exch != null ? Math.abs(sz) * (exch - entry) * s : null, ahead, volPct:a4 / P * 100, liqP:+p.liquidationPx > 0 ? oddsAt(coin, +p.liquidationPx, 7) : null, stopP:exch != null ? oddsAt(coin, exch) : null});
     }
     guard.rows = rows.sort((a, b) => b.val - a.val); guard.err = ''; guard.t = Date.now();
   }catch(e){ guard.err = e.message; }
@@ -4404,16 +4405,17 @@ function guardHtml(){
   const allStops = R.reduce((a, r) => a + Math.min(0, r.lossExch ?? r.lossSugg), 0), noStop = R.filter(r => r.exch == null).length;
   const rowHtml = r => { const s = r.dir === 'long' ? 1 : -1, liqD = r.liq ? Math.abs(r.liq / r.P - 1) * 100 : null;
     const be = r.ahead >= 1 && (r.exch == null || s * (r.exch - r.entry) < 0);
-    const note = r.exch == null ? `<div class="sc-st wait">⚠️ ${tr('No stop on the exchange. Suggested', 'Nemáš stop na burze. Návrh')}: <b>${fmt(r.sugg)}</b> (${fmtUsd(Math.round(r.lossSugg), true)})</div>`
-      : `<div class="sc-st go">✅ Stop ${fmt(r.exch)} (${fmtUsd(Math.round(r.lossExch), true)})</div>`;
+    const note = r.exch == null ? `<div class="sc-st wait">⚠️ ${r.liq && s * (r.sugg - r.liq) <= 0 ? tr('No stop on the exchange.', 'Nemáš stop na burze.') : `${tr('No stop on the exchange. Suggested', 'Nemáš stop na burze. Návrh')}: <b>${fmt(r.sugg)}</b> (${fmtUsd(Math.round(r.lossSugg), true)})`}</div>${r.liq && s * (r.sugg - r.liq) <= 0 ? `<div class="sc-st gone">${tr('Liquidation is closer than a reasonable stop. The position is too big, reduce it.', 'Likvidácia je bližšie než rozumný stop. Pozícia je príliš veľká, zmenši ju.')}</div>` : ''}`
+      : `<div class="sc-st go">✅ Stop ${fmt(r.exch)} (${fmtUsd(Math.round(r.lossExch), true)})${r.stopP != null ? `. ${tr('Hit within 3 days', 'Do 3 dní ho cena trafí')}: ${oddsTxt(r.stopP)}` : ''}</div>`;
     return `<div class="sc"><div class="sc-top"><span class="coin">${esc(cname(r.coin))}</span><span class="badge ${r.dir}">${r.dir === 'long' ? 'LONG' : 'SHORT'}</span><span class="tfl">${r.lev ? r.lev + 'x · ' : ''}${fmtUsd(r.val)}</span></div>
       ${note}
       <div class="sc-lv"><div><small>${tr('Entry', 'Vstup')}</small><span>${fmt(r.entry)}</span></div><div><small>${tr('Now', 'Teraz')}</small><span>${fmt(r.P)}</span></div><div class="${r.upnl >= 0 ? 'tgt' : 'stp'}"><small>PnL</small><span>${fmtUsd(r.upnl, true)}</span></div><div class="stp"><small>${tr('Liq.', 'Likv.')}</small><span>${r.liq ? fmt(r.liq) + ' (' + liqD.toFixed(0) + ' %)' : '–'}</span></div></div>
-      ${r.exch != null || be ? `<div class="sc-why">${r.exch != null ? tr('Stop by structure', 'Stop podľa štruktúry') + ` <b>${fmt(r.sugg)}</b>. ` : ''}${be ? tr(`In good profit: the stop can go to entry ${fmt(r.entry)}.`, `Si pekne v zisku: stop môže ísť na vstup ${fmt(r.entry)}.`) : ''}</div>` : ''}</div>`; };
+      ${r.liqP >= .02 ? `<div class="sc-why">${tr('Chance of liquidation within a week', 'Šanca, že do týždňa príde likvidácia')}: <b>${oddsTxt(r.liqP)}</b></div>` : ''}${r.exch != null || be ? `<div class="sc-why">${r.exch != null ? tr('Reasonable stop', 'Rozumný stop') + ` <b>${fmt(r.sugg)}</b>. ` : ''}${be ? tr(`In good profit: the stop can go to entry ${fmt(r.entry)}.`, `Si pekne v zisku: stop môže ísť na vstup ${fmt(r.entry)}.`) : ''}</div>` : ''}</div>`; };
   const warn = same.length >= 3 ? `<div class="note warn">⚠️ ${tr(`${same.length} ${side}s at once is really one bet on the whole crypto market. If it moves 5 % against you, together that is roughly <b>${fmtUsd(-hit5)}</b>.`, `${same.length} ${side === 'long' ? 'longy' : 'shorty'} naraz je v skutočnosti jedna stávka na celý krypto trh. Keď sa pohne o 5 % proti tebe, spolu to je zhruba <b>${fmtUsd(-hit5)}</b>.`)}</div>` : '';
-  return head + warn + `<p class="sv-sub" style="margin-top:-2px">${tr(`If every stop is hit: <b>${fmtUsd(allStops)}</b>${noStop ? ` (${noStop} without a stop on the exchange, counted with the suggested one)` : ''}.`, `Ak padnú všetky stopy: <b>${fmtUsd(allStops)}</b>${noStop ? ` (${noStop} bez stopu na burze, počítané s navrhnutým)` : ''}.`)}</p>` + R.map(rowHtml).join('');
+  return head + warn + `<p class="sv-sub" style="margin-top:-2px">${tr(`If every stop is hit: <b>${fmtUsd(allStops)}</b>${noStop ? ` (${noStop} without a stop on the exchange, counted with the suggested one)` : ''}.`, `Ak padnú všetky stopy: <b>${fmtUsd(allStops)}</b>${noStop ? ` (${noStop} bez stopu na burze, počítané s navrhnutým)` : ''}.`)}</p>` + R.map(rowHtml).join('') + (srv.tg && srv.bot ? `<a class="btn" id="gTg" style="text-decoration:none;margin-bottom:10px" target="_blank" rel="noopener" href="https://t.me/${esc(srv.bot)}">🛡️ ${tr('Guard them in Telegram too', 'Strážiť ich aj v Telegrame')}</a><p class="hint" style="margin:0 0 12px">${tr('This copies your public address. Paste it to the bot and it warns you about a missing stop or a close liquidation.', 'Skopíruje ti verejnú adresu. Vlož ju botovi a ozve sa, keď chýba stop alebo je blízko likvidácia.')}</p>` : '');
 }
 document.addEventListener('click', e => {
+  if(e.target.closest('#gTg')){ navigator.clipboard?.writeText(guardAddr()).then(() => toast(tr('Address copied, paste it to the bot', 'Adresa skopírovaná, vlož ju botovi'))).catch(() => {}); return; }
   if(e.target.closest('#gRefresh')){ refreshGuard(true); return; }
   if(e.target.closest('#gSave')){ const v = ($('#gAddr')?.value || '').trim();
     if(!/^0x[0-9a-fA-F]{40}$/.test(v)){ toast(tr('That is not a wallet address (0x + 40 characters).', 'To nie je adresa peňaženky (0x + 40 znakov).')); return; }
@@ -4610,6 +4612,24 @@ async function getPlan(coin, force){
   if(v === 'home') renderHome(); else if(coin === state.coin){ if(v === 'ask') renderAsk(); if(v === 'chart'){ renderPlanCard(); if(state.A && !state.ideaCall) refreshPlanVisuals(); } }
 }
 const planOf = coin => plans[coin]?.d?.plans?.length ? plans[coin].d : null;
+/* chance that price touches a level (table from the server, measured on 2020-2023, checked on 2024-2026) */
+function oddsAt(coin, level, days = 3){
+  const o = plans[coin]?.d?.odds, px = midOf(coin) ?? plans[coin]?.d?.px; if(!o?.v || !px || !(level > 0)) return null;
+  const z = Math.abs(Math.log(level / px)) / (o.v * Math.sqrt(days)), T = o.t[days]; if(z >= o.z.at(-1)) return T.at(-1);
+  const i = o.z.findIndex(g => g > z) - 1; return T[i] + (T[i + 1] - T[i]) * (z - o.z[i]) / (o.z[i + 1] - o.z[i]);
+}
+const oddsTxt = p => p < .02 ? tr('under 2 %', 'pod 2 %') : p > .95 ? tr('over 95 %', 'nad 95 %') : (p < .1 ? Math.round(p * 100) : Math.round(p * 20) * 5) + ' %';
+const calmStop = (coin, dir, px) => { const o = plans[coin]?.d?.odds; return o?.v ? px * Math.exp((dir === 'long' ? -1 : 1) * o.stop * o.v * Math.sqrt(3)) : null; };
+const tightStop = (coin, p) => p.now && p.kind !== 'call' && oddsAt(coin, p.sl) >= .5;
+function oddsOut(){
+  const v = num(state.oddsLevel || ''), el = $('#odOut'), coin = state.coin; if(!el) return;
+  if(!(v > 0) || oddsAt(coin, v) == null){ el.innerHTML = ''; return; }
+  const px = midOf(coin) ?? plans[coin].d.px;
+  el.innerHTML = `<div class="sc-lv" style="grid-template-columns:repeat(3,1fr);margin-top:10px">${[[1, tr('in 1 day', 'do 1 dňa')], [3, tr('in 3 days', 'do 3 dní')], [7, tr('in a week', 'do týždňa')]].map(([d, t]) => `<div><small>${t}</small><span>${oddsTxt(oddsAt(coin, v, d))}</span></div>`).join('')}</div>
+    <p class="hint" style="margin:8px 0 0">${fmt(v)} ${tr('is', 'je')} ${dec(Math.abs(v / px - 1) * 100)} % ${v > px ? tr('above the price', 'nad cenou') : tr('below the price', 'pod cenou')}. ${tr('This is based on how wild the market is now. On data since 2024 it was right within a few percent. It does not tell the direction.', 'Rátam to z toho, ako divoko sa trh práve hýbe. Na dátach od roku 2024 to sedelo na pár percent. Smer to nepredpovedá.')}</p>`;
+}
+const oddsBox = () => `<div class="sc"><div class="sc-top"><b>🎲 ${tr('Will price get there?', 'Dostane sa tam cena?')}</b></div><div class="szbar" style="margin:8px 0 0"><label style="flex:1">${tr('Price, e.g. your target, stop or liquidation', 'Cena, napr. tvoj cieľ, stop alebo likvidácia')}<input id="odIn" class="mono" inputmode="decimal" value="${esc(state.oddsLevel || '')}"></label></div><div id="odOut"></div></div>`;
+document.addEventListener('input', e => { if(e.target.id === 'odIn'){ state.oddsLevel = e.target.value; oddsOut(); } });
 const LS = d => d === 'long' ? 'LONG' : 'SHORT', dirB = d => `<b class="${d === 'long' ? 'up' : 'down'}">${LS(d)}</b>`;
 function planCall(coin, p){ // plan -> the shape the demo, the order form and the chart use
   const s = p.dir === 'long' ? 1 : -1, slPct = Math.abs(p.avg - p.sl) / p.avg * 100;
@@ -4625,6 +4645,7 @@ function planLine(coin){ // one sentence for Today
   const d = planOf(coin), p = d?.plans[0]; if(!p) return plans[coin]?.err ? `<span class="muted">${tr('Plan is not available now', 'Plán teraz nie je k dispozícii')}</span>` : '<span class="spin"></span>';
   if(p.kind === 'call') return `🎯 ${tr('Call', 'Call')} ${dirB(p.dir)}: ${callState(p)}`;
   if(p.kind === 'strong') return `👀 ${tr('Getting ready:', 'Chystá sa')} ${dirB(p.dir)}, ${tr('entry', 'vstup')} ${fmt(p.e[0])}`;
+  if(tightStop(coin, p)) return `<b>${tr('Wait', 'Počkať')}</b>, ${tr('the stop would be too close now', 'stop by bol teraz príliš blízko')}`;
   return p.now ? `${tr('Rather', 'Skôr')} ${dirB(p.dir)}, ${tr('price is in the zone', 'cena je v zóne')}` : `<b>${tr('Wait', 'Počkať')}</b>, ${dirB(p.dir)} ${tr('from', 'až od')} ${fmt(p.e[0])}`;
 }
 function planVerdict(d){
@@ -4633,6 +4654,7 @@ function planVerdict(d){
   const with_ = (p.dir === 'long') === up;
   const v = p.kind === 'call' ? [tr(`${X} call is active`, `Beží call ${X}`), p.state === 'open' ? tr('Price already hit the entry. If you are not in, do not chase it.', 'Cena už bola na vstupe. Ak v ňom nie si, nenaháňaj ho.') : tr('Put half of the size at each entry and wait.', 'Na každý vstup daj polovicu a čakaj.')]
     : p.kind === 'strong' ? [tr(`${X} is getting ready`, `Chystá sa ${X}`), tr('The move was strong. Now wait for price to come back to the entry.', 'Pohyb bol silný. Teraz treba počkať, kým sa cena vráti na vstup.')]
+    : tightStop(d.coin, p) ? [tr('Better wait', 'Radšej počkať'), tr(`The trend favours ${X}, but the stop would be so close that an ordinary move hits it.`, `Trend praje strane ${X}, ale stop by bol tak blízko, že ho ľahko trafí aj bežný výkyv.`)]
     : p.now ? [tr(`Rather ${X}`, `Skôr ${X}`), tr('Price is in the zone, but there was no strong move before it. Small size, or wait for a call.', 'Cena je v zóne, ale silný pohyb pred tým nebol. Buď malá pozícia, alebo počkaj na call.')]
     : [tr('Wait for now', 'Teraz počkať'), tr(`If price reaches the entry, rather ${X}.`, `Ak cena príde na vstup, skôr ${X}.`)];
   return `<div class="sv-h">${v[0]}</div><p class="pv">${v[1]} ${t}${!with_ ? ' ⚠️ ' + tr('This goes against the trend, consider a smaller size.', 'Ide to proti trendu, zváž menšiu pozíciu.') : ''}</p>`;
@@ -4645,6 +4667,7 @@ function planCard(coin, p, i, small){
   const al = p.now ? '' : tgLink(`upozorni ${cname(coin)} ${+p.e[0].toPrecision(5)}`);
   return `<div class="sc"><div class="sc-top"><span class="badge ${p.dir}">${LS(p.dir)}</span><span class="tfl">${where}</span></div>
     <div class="sc-lv p3" style="margin-top:10px">${cell(tr('Entry 1', 'Vstup 1'), p.e[0])}${cell(tr('Target 1', 'Cieľ 1'), p.tp[0], 'tgt')}${cell('Stop', p.hit ? p.stop : p.sl, 'stp')}${cell(tr('Entry 2', 'Vstup 2'), p.e[1])}${cell(tr('Target 2', 'Cieľ 2'), p.tp[1], 'tgt')}<div><small>${tr('Reward : risk', 'Zisk k riziku')}</small><span>${dec(p.rr[0])} / ${dec(p.rr[1])}</span></div></div>
+    ${live || oddsAt(coin, p.e[0]) == null ? '' : tightStop(coin, p) ? `<div class="szl">⚠️ ${tr('The stop is close. An ordinary move hits it within 3 days with a chance of', 'Stop je blízko. Bežný výkyv ho do 3 dní trafí so šancou')} <b>${oddsTxt(oddsAt(coin, p.sl))}</b>.</div>` : p.now ? '' : `<div class="szl">🎲 ${tr('Chance that price reaches the entry within 3 days', 'Šanca, že cena príde na vstup do 3 dní')}: <b>${oddsTxt(oddsAt(coin, p.e[0]))}</b></div>`}
     ${live ? '' : sizeLine(c.plan, coin) + `<div class="szl">${tr('If both targets hit', 'Ak vyjdú oba ciele')}: <b class="up">+${fmtUsd(z.risk * (p.rr[0] + p.rr[1]) / 2)}</b>. ${tr('If the stop hits', 'Ak padne stop')}: <b class="down">−${fmtUsd(z.risk)}</b>.</div>`}
     ${small ? '' : `<div class="sc-btn b2"><button class="btn" data-plc="${p.dir}">📈 ${tr('Show on chart', 'Ukázať v grafe')}</button>${live ? '' : (al ? `<a class="btn" target="_blank" rel="noopener" href="${al}">🔔 ${tr('Alert me', 'Upozorniť')}</a>` : p.now ? '' : `<button class="btn" data-pal="${p.e[0]}" data-pc="${esc(coin)}">🔔 ${tr('Alert me', 'Upozorniť')}</button>`) + `<button class="btn" data-pld="${i}">🧪 Demo</button>${isXyz(coin) ? '' : `<button class="btn${p.now ? '' : ' fill'}" data-pll="${i}">💰 ${tr('Trade', 'Obchodovať')}</button>`}`}</div>`}
   </div>`;
@@ -4655,7 +4678,7 @@ function planScreen(){
   const head = `<div class="pchips">${chips.map(c => `<button data-cc="${esc(c)}" class="${c === coin ? 'on' : ''}">${esc(cname(c))}</button>`).join('')}</div>`;
   if(!d) return head + `<div class="empty2">${x.err ? '⚠️ ' + tr('The plan could not be loaded, trying again.', 'Plán sa nepodarilo načítať, skúšam znova.') : x.d ? tr('This market is too new for an honest plan.', 'Tento trh má príliš krátku históriu na poctivý plán.') : `<span class="spin"></span> ${tr('Preparing the plan…', 'Pripravujem plán…')}`}</div>`;
   const k = d.plans[0].kind, tested = srv.calls?.tested ? srv.calls.tested.includes(coin) : true, watchT = tested ? '' : tgLink('stráž ' + cname(coin));
-  return head + planVerdict(d) + `<div class="pcols">${d.plans.map((p, i) => planCard(coin, p, i)).join('')}</div>${szBar('szp')}
+  return head + planVerdict(d) + `<div class="pcols">${d.plans.map((p, i) => planCard(coin, p, i)).join('')}</div>${oddsBox()}${szBar('szp')}
     ${watchT ? `<a class="btn" style="text-decoration:none;margin-bottom:10px" target="_blank" rel="noopener" href="${watchT}">➕ ${tr(`Watch ${n} in Telegram`, `Strážiť ${n} v Telegrame`)}</a>` : ''}
     <p class="hint" style="margin:0 0 14px">${k === 'idea' || k === 'range' || k === 'weak' ? tr('These are levels from the chart. In the test, ideas like this lost slightly on average.', 'Sú to úrovne z grafu. V teste takéto nápady v priemere mierne prerobili.') : tr('In the test since 2024 a call made only about 0.04 of the risk on average.', 'V teste od roku 2024 zarobil call v priemere len asi 0,04-násobok rizika.')}${tested ? '' : ' ' + tr('This market is not tested on old data.', 'Tento trh na starých dátach otestovaný nie je.')} ${tr('Tap a number to copy it. Not financial advice.', 'Číslo skopíruješ ťuknutím. Nie je to finančné poradenstvo.')}</p>`;
 }
@@ -4712,7 +4735,7 @@ function nowAnswer(dir, entry){ // "if I enter right now": market entry vs the p
 }
 function renderAsk(){
   if(!$('#askH')) return;
-  const pb = $('#planBox'); if(!typing(pb)) pb.innerHTML = planScreen();
+  const pb = $('#planBox'); if(!typing(pb)){ if(state.oddsCoin !== state.coin){ state.oddsCoin = state.coin; state.oddsLevel = ''; } pb.innerHTML = planScreen(); oddsOut(); }
   $('#askH').textContent = tr('❓ Check my own idea', '❓ Skontrolovať vlastný nápad');
   $('#askSub').textContent = tr('Tap a direction and see what speaks for and against it.', 'Ťukni smer a uvidíš, čo hovorí za a čo proti.');
   $('#askL').textContent = tr('I want to go LONG', 'Chcem ísť LONG'); $('#askS').textContent = tr('I want to go SHORT', 'Chcem ísť SHORT');

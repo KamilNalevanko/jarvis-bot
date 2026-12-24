@@ -3,12 +3,13 @@ const {call} = require('./_tg.js'), {name, f} = require('./_text.js');
 const chat = () => process.env.TG_CHAT, MAX = 8, MAXA = 12;
 async function read(){
   const m = (await call('getChat', {chat_id:chat()})).pinned_message, t = m && m.from && m.from.is_bot && m.text || '';
-  if(!t.startsWith('📌')) return {id:0, coins:[], alerts:[]};
+  if(!t.startsWith('📌')) return {id:0, coins:[], alerts:[], wallet:'', told:[]};
   const coins = (t.match(/^Trhy: (.+)$/m) || [])[1], alerts = [...t.matchAll(/^🔔 (\S+) (nad|pod) (\S+)$/gm)].map(x => ({coin:x[1], up:x[2] === 'nad', px:+x[3]}));
-  return {id:m.message_id, coins:coins && coins !== 'žiadne' ? coins.split(', ') : [], alerts};
+  const told = (t.match(/^Už som písal: (.+)$/m) || [])[1];
+  return {id:m.message_id, wallet:(t.match(/^Peňaženka: (0x[0-9a-fA-F]{40})$/m) || [])[1] || '', told:told ? told.split(', ') : [], coins:coins && coins !== 'žiadne' ? coins.split(', ') : [], alerts};
 }
 async function write(w){
-  const text = `📌 <b>Čo pre teba strážim</b>\nTrhy: ${w.coins.join(', ') || 'žiadne'}${w.alerts.map(a => `\n🔔 ${a.coin} ${a.up ? 'nad' : 'pod'} ${a.px}`).join('')}\n\nK tomu vždy desať veľkých coinov. Túto správu nechaj pripnutú, mám v nej tvoj zoznam.`;
+  const text = `📌 <b>Čo pre teba strážim</b>\nTrhy: ${w.coins.join(', ') || 'žiadne'}${w.alerts.map(a => `\n🔔 ${a.coin} ${a.up ? 'nad' : 'pod'} ${a.px}`).join('')}${w.wallet ? `\nPeňaženka: ${w.wallet}` : ''}${w.told && w.told.length ? `\nUž som písal: ${w.told.join(', ')}` : ''}\n\nK tomu vždy desať veľkých coinov. Túto správu nechaj pripnutú, mám v nej tvoj zoznam.`;
   if(w.id) try{ return await call('editMessageText', {chat_id:chat(), message_id:w.id, text, parse_mode:'HTML'}); }catch(e){ if(/not modified/.test(e.message)) return; }
   const m = await call('sendMessage', {chat_id:chat(), text, parse_mode:'HTML', disable_notification:true}); w.id = m.message_id;
   await call('pinChatMessage', {chat_id:chat(), message_id:m.message_id, disable_notification:true});
@@ -30,4 +31,5 @@ async function alert(coin, target, px){
   return `🔔 Napíšem ti, keď ${n} ${target > px ? 'vystúpi na' : 'klesne na'} ${f(target)}. Kontrolujem raz za hodinu.`;
 }
 async function clearAlerts(){ const w = await read(); if(!w.alerts.length) return 'Žiadne upozornenia nemáš.'; w.alerts = []; await write(w); return 'Všetky cenové upozornenia sú zrušené.'; }
-module.exports = {read, write, toggle, alert, clearAlerts};
+async function wallet(addr){ const w = await read(); w.wallet = addr; w.told = []; await write(w); }
+module.exports = {read, write, wallet, toggle, alert, clearAlerts};

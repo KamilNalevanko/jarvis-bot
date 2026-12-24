@@ -1,7 +1,7 @@
 // Telegram webhook: calls on request. Only messages signed with our secret and written in the owner's chat are answered.
 const fs = require('fs'), path = require('path'), {on, secret, call, send, photo} = require('./_tg.js');
-const {load, loadAll, info, active, results, COINS} = require('./_hl.js'), {analyze, levels, STATE, name, side, dot, R, NOTE, f} = require('./_text.js'), {draw} = require('./_chart.js'), {state} = require('./_state.js'), watch = require('./_watch.js');
-const HOOK = 'https://jarvis-ecru-mu-12.vercel.app/api/telegram?v=2', APP = 'https://jarvis-ecru-mu-12.vercel.app';
+const {load, loadAll, info, active, results, COINS} = require('./_hl.js'), {analyze, levels, STATE, name, side, dot, R, NOTE, f} = require('./_text.js'), {draw} = require('./_chart.js'), {state} = require('./_state.js'), watch = require('./_watch.js'), odds = require('./_odds.js'), guard = require('./_guard.js');
+const HOOK = 'https://jarvis-ecru-mu-12.vercel.app/api/telegram?v=3', APP = 'https://jarvis-ecru-mu-12.vercel.app';
 const ALIAS = {BITCOIN:'BTC', XBT:'BTC', ETHEREUM:'ETH', ETHER:'ETH', SOLANA:'SOL', RIPPLE:'XRP', DOGECOIN:'DOGE', ZCASH:'ZEC', PEPE:'kPEPE', BONK:'kBONK', SHIB:'kSHIB', FLOKI:'kFLOKI', XAU:'xyz:GOLD', ZLATO:'xyz:GOLD', GOLD:'xyz:GOLD', XAG:'xyz:SILVER', STRIEBRO:'xyz:SILVER', NVIDIA:'xyz:NVDA', ROPA:'xyz:CL', OIL:'xyz:CL'};
 let names = null;
 async function universe(){
@@ -11,7 +11,7 @@ async function universe(){
   for(const u of a.universe) if(!u.isDelisted) m.set(u.name.toUpperCase(), u.name);
   names = {t:Date.now(), m}; return m;
 }
-const WORDS = new Set('A NA MI DAJ CALL PRE TERAZ CO JE ME TO SA SI TY VIES MOZES DO BY AKO NIE ANO THE UPOZORNI UPOZORNENIE KED BUDE CENA STRAZ NESTRAZ PRIDAJ ODOBER NAD POD'.split(' '));
+const WORDS = new Set('A NA MI DAJ CALL PRE TERAZ CO JE ME TO SA SI TY VIES MOZES DO BY AKO NIE ANO THE UPOZORNI UPOZORNENIE KED BUDE CENA STRAZ NESTRAZ PRIDAJ ODOBER NAD POD SANCA SANCU ZE PRIDE KLESNE STUPNE DOSIAHNE PRAVDEPODOBNOST AKA AKU'.split(' '));
 async function findCoin(text){
   const m = await universe(), w = text.toUpperCase().normalize('NFD').replace(/[^A-Z0-9$ ]/g, ' ').split(/\s+/).filter(Boolean), get = x => { x = x.replace(/^\$/, '').replace(/(USDT|USDC|USD)$/, '') || x; return ALIAS[x] || m.get(x); };
   if(w.length === 1) return get(w[0]);
@@ -50,12 +50,25 @@ const HELP = `👋 <b>Som J.A.R.V.I.S., tvoj obchodný pomocník.</b>
 
 <b>Upozornenie na cenu:</b> napíš „upozorni BTC 50000“.
 
+<b>Šanca:</b> napíš „šanca BTC 50000“ a poviem ti, ako pravdepodobne tam cena príde.
+
+<b>Tvoje pozície:</b> pošli mi verejnú adresu peňaženky (0x…). Ozvem sa, keď pozícii chýba stop alebo je blízko likvidácie. Kľúč nikdy neposielaj.
+
 Nový call ti pošlem sám. Ozvem sa aj vtedy, keď sa naplní vstup, splní cieľ alebo padne stop. Pozerám sa raz za hodinu a od 22:00 do 7:00 píšem bez zvuku.
 
 <a href="${APP}">Otvoriť appku</a>
 <i>${NOTE}</i>`;
 async function listWatch(){
   const w = await watch.read(); await send(`📌 <b>Čo pre teba strážim</b>\n\n<b>Stále:</b> ${COINS.join(', ')}\n<b>Pridal si:</b> ${w.coins.map(name).join(', ') || 'zatiaľ nič'}\n<b>Upozornenia na cenu:</b> ${w.alerts.map(a => `${name(a.coin)} ${a.up ? 'nad' : 'pod'} ${f(a.px)}`).join(', ') || 'žiadne'}\n\nPridáš cez „stráž ZEC“ alebo „upozorni BTC 50000“.`);
+}
+async function chances(coin, target){
+  const L = await load(coin), v = odds.vol(L); if(!v) return 'Tento trh má krátku históriu, šancu poctivo nespočítam.';
+  const row = (d, t) => `${t}: <b>${odds.say(odds.chance(v, L.px, target, d))}</b>`;
+  return `🎲 <b>${name(coin)} na ${f(target)}</b>\nTeraz je ${f(L.px)}, treba ${target > L.px ? 'rast' : 'pokles'} o ${(Math.abs(target / L.px - 1) * 100).toFixed(1).replace('.', ',')} %.\n\nŠanca, že sa tam cena aspoň raz dostane\n${row(1, 'do 1 dňa')}\n${row(3, 'do 3 dní')}\n${row(7, 'do týždňa')}\n\n<i>Rátam to z toho, ako divoko sa trh práve hýbe. Na dátach od roku 2024 odhady sedeli na pár percent. Nehovorí to, ktorým smerom cena pôjde. ${NOTE}</i>`;
+}
+async function mine(){
+  const w = await watch.read(); if(!w.wallet) return 'Pošli mi <b>verejnú adresu</b> svojej peňaženky z Hyperliquidu (začína 0x a má 42 znakov). Uvidím tvoje pozície a ozvem sa, keď niektorej chýba stop alebo je blízko likvidácie.\n\n⚠️ Nikdy mi neposielaj súkromný kľúč ani heslo.';
+  return guard.text(await guard.positions(w.wallet));
 }
 function number(t){ // "50 000", "50,000", "50k", "1,23"
   const m = t.match(/(\d[\d ]*(?:[.,]\d+)*)\s*(k|tis)?\s*\$?\s*$/); if(!m) return 0;
@@ -64,6 +77,15 @@ function number(t){ // "50 000", "50,000", "50k", "1,23"
 async function reply(text){
   const t = text.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), miss = 'Taký trh na Hyperliquide nepoznám. Skús skratku, napríklad <b>ZEC</b> alebo <b>NVDA</b>.';
   if(/^\/start|pomoc|^\/help/.test(t)) return send(HELP);
+  if(/(^|[^0-9a-f])(0x)?[0-9a-f]{64}([^0-9a-f]|$)/.test(t)) return send('🚨 Toto vyzerá ako <b>súkromný kľúč</b>. Správu hneď zmaž a peniaze presuň na novú peňaženku, kľúč už nie je bezpečný. Nič som si neuložil. Ja potrebujem len verejnú adresu.');
+  const a = text.match(/0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/);
+  if(a){ const P = await guard.positions(a[0]); await watch.wallet(a[0]); return send(`✅ Tvoje pozície odteraz strážim. Raz za hodinu pozriem, či majú stop a či nie je blízko likvidácia.\n\n${guard.text(P)}`); }
+  if(/zabudni/.test(t)){ await watch.wallet(''); return send('Adresu som zmazal, tvoje pozície už nesledujem.'); }
+  if(/moje|pozici/.test(t)) return send(await mine());
+  if(/sanc|pravdepodob/.test(t)){
+    const n = number(t), c = n > 0 && await findCoin(t.replace(/[\d.,$]+\s*k?\s*\$?/g, ' ')); if(n > 0 && !c) return send(miss);
+    return send(c ? await chances(c, n) : 'Napíš trh a cenu, napríklad „šanca BTC 50000“. Poviem ti, aká je šanca, že tam cena príde.');
+  }
   if(/zrus.*upozorn/.test(t)) return send(await watch.clearAlerts());
   const w = t.match(/^\/?(nestraz\w*|odober|vyhod|straz\S*|pridaj|sleduj)\s+(.+)/);
   if(w && w[1] !== 'strazim'){ const c = await findCoin(w[2]); return send(c ? await watch.toggle(c, !/^(nestraz|odober|vyhod)/.test(w[1])) : miss); }
@@ -83,7 +105,7 @@ async function setup(){ // runs once; afterwards the webhook already points here
   if((await call('getWebhookInfo')).url === HOOK) return 'už nastavené';
   const fd = new FormData(); fd.append('photo', JSON.stringify({type:'static', photo:'attach://pic'})); fd.append('pic', new Blob([fs.readFileSync(path.join(process.cwd(), 'bot.jpg'))], {type:'image/jpeg'}), 'bot.jpg');
   let pic = 'ok'; try{ await call('setMyProfilePhoto', fd); }catch(e){ pic = e.message; }
-  await call('setMyCommands', {commands:[['btc', 'Call na BTC'], ['eth', 'Call na ETH'], ['call', 'Call na coin, napr. /call ZEC'], ['cally', 'Aktívne cally'], ['strazim', 'Čo pre teba strážim'], ['bot', 'Čo drží trendový bot'], ['vysledky', 'Ako sa darí'], ['pomoc', 'Čo viem']].map(([command, description]) => ({command, description}))});
+  await call('setMyCommands', {commands:[['btc', 'Call na BTC'], ['eth', 'Call na ETH'], ['call', 'Call na coin, napr. /call ZEC'], ['cally', 'Aktívne cally'], ['pozicie', 'Moje pozície a stopy'], ['sanca', 'Šanca, napr. /sanca BTC 50000'], ['strazim', 'Čo pre teba strážim'], ['bot', 'Čo drží trendový bot'], ['vysledky', 'Ako sa darí'], ['pomoc', 'Čo viem']].map(([command, description]) => ({command, description}))});
   await call('setMyDescription', {description:'Obchodný pomocník J.A.R.V.I.S. Napíš coin a pošlem graf s plánom: vstupy, SL a TP. Sám sa ozvem, keď vznikne nový call. Nie je to finančné poradenstvo.'});
   await call('setMyShortDescription', {short_description:'Cally s grafom na vyžiadanie aj automaticky.'});
   await call('setWebhook', {url:HOOK, secret_token:secret(), allowed_updates:['message', 'callback_query'], drop_pending_updates:true});
