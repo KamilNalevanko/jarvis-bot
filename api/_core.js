@@ -2,7 +2,7 @@
 // Event driven, no look-ahead: a signal exists only after its 4h candle closed, orders are then walked on 1h candles,
 // inside one candle the stop counts before the targets, and targets count only from the candle after the fill.
 const H = 36e5, BAR = 4 * H, FEE_T = 0.00045, FEE_M = 0.00015;
-const RULES = {min:9, rr:2, adx:20, htf:true, max:3, dirCap:2, pauseH:24, waitH:192, risk:1, pendingCounts:true};
+const RULES = {min:9, rr:2, adx:20, htf:true, max:3, dirCap:2, pauseH:24, waitH:192, risk:1, pendingCounts:true, ran:1};
 
 // data: [{coin, sig:[{t (open time of the 4h candle), dir, sc, rr2, adx, h, close, e1, e2, sl, tp1, tp2, avg}], H1:[1h candles]}]
 function simulate(data, start, end, cfg0 = {}){
@@ -38,7 +38,7 @@ function simulate(data, start, end, cfg0 = {}){
     const picks = [];
     for(const d of by){
       const g = d.m.get(T - BAR); if(!g) continue; const s = g.dir === 'long' ? 1 : -1;
-      if(g.sc < cfg.min || g.rr2 < cfg.rr || g.adx == null || g.adx < cfg.adx || (cfg.htf && g.h * s < 1) || s * (g.close - g.tp1) >= 0) continue;
+      if(g.sc < cfg.min || g.rr2 < cfg.rr || g.adx == null || g.adx < cfg.adx || (cfg.htf && g.h * s < 1) || s * (g.close - g.e1) >= cfg.ran * s * (g.tp1 - g.e1) && s * (g.close - g.e1) > 0) continue;
       if(cfg.filter && !cfg.filter(g, s, d.coin, T)) continue;
       picks.push({coin:d.coin, g});
     }

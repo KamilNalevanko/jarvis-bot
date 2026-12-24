@@ -204,7 +204,8 @@ body.simple[data-view="home"],body.simple[data-view="mine"],body.simple[data-vie
 body.simple[data-view="ask"] main{display:none}
 body.simple[data-view="home"] .coinbox,body.simple[data-view="home"] .tfs,body.simple[data-view="home"] .stats,
 body.simple[data-view="mine"] .coinbox,body.simple[data-view="mine"] .tfs,body.simple[data-view="mine"] .stats{display:none}
-body.simple .stats .stat:not(.big){display:none}
+body.simple .stats .stat:nth-child(n+3),body.simple .stats .l{display:none}
+body.simple .stats{align-items:baseline;gap:10px}
 body.simple[data-view="ask"] .tfs,body.simple #btnAnalyze{display:none}
 body.simple .bottom,body.simple #topCard,body.simple #indCard,body.simple #calcCard,body.simple #macroCard,body.simple #aiCard,body.simple .sidectl,body.simple .rsiwrap,body.simple .scrollhint{display:none!important}
 body.simple #callCard .kv,body.simple #bSave,body.simple #bCopy,body.simple #bFlip,body.simple #bTook,body.simple #callCard [data-ask]{display:none!important}
@@ -240,7 +241,7 @@ body.simple .toast{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 .wrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
 .wrow .w1{font-weight:700;white-space:nowrap}
 .wrow .w2{color:var(--muted);font-size:13px;text-align:right;min-width:0}
-.empty2{background:var(--panel);border:1px dashed var(--line2);border-radius:12px;padding:18px;color:var(--muted);line-height:1.55;text-align:center}
+.empty2{margin:0 0 10px;background:var(--panel);border:1px dashed var(--line2);border-radius:12px;padding:18px;color:var(--muted);line-height:1.55;text-align:center}
 .bal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .bal div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
 .bal small{display:block;color:var(--muted);font-size:12px;font-weight:600;margin-bottom:4px}
@@ -266,6 +267,14 @@ body.simple .toast{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 .wh-row span{min-width:0;overflow-wrap:anywhere}
 body.simple #callCard .mtf,body.simple #callCard .mtfline,body.simple #callCard .rel,body.simple #callCard .note.bad{display:none}
 #layBtn[hidden]{display:none}
+body.simple[data-view="home"] #btnAlerts,body.simple[data-view="mine"] #btnAlerts{margin-left:auto}
+.cchips{display:none;gap:6px;padding:7px 12px;overflow-x:auto;scrollbar-width:none;flex:none;background:var(--panel);border-bottom:1px solid var(--line)} .cchips::-webkit-scrollbar{display:none}
+body.simple .cchips{display:flex}
+.cchips button{flex:none;padding:6px 12px;border-radius:16px;font-size:13px;font-weight:600;color:var(--muted);background:var(--panel2);white-space:nowrap} .cchips button.on{color:#04211b;background:var(--mint)}
+.kl b.wk{font-weight:400;opacity:.6}
+.paths{margin:0 0 10px} .paths>small{color:var(--muted);font-weight:600}
+.path{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);line-height:1.4} .path b{font-family:var(--mono)} .path small{color:var(--mint);white-space:nowrap} .path .btn{flex:none;padding:6px 10px}
+body.simple .legend{display:none}
 .fd{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 14px;margin:0 0 10px}
 .fd>summary{cursor:pointer;padding:12px 0;font-weight:600;font-size:14px;list-style:none;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
 .fd>summary::-webkit-details-marker{display:none} .fd>summary::after{content:'▾';margin-left:auto;color:var(--muted)} .fd:not([open])>summary::after{transform:rotate(-90deg)}
@@ -275,7 +284,7 @@ body.simple #callCard .mtf,body.simple #callCard .mtfline,body.simple #callCard 
 .steps{padding-left:20px;line-height:1.55;color:var(--muted)} .steps li{margin-bottom:8px} .steps b{color:var(--text)}
 .wc{cursor:pointer;padding:12px 14px} .wc .go2{margin-left:auto;color:var(--muted);font-size:20px;line-height:1} .wc .wl{margin:8px 0;line-height:1.45;font-size:14px} .wc .wl.go{color:var(--mint)} .wc .kl{margin:0} .wc .wx{margin:4px 0 0}
 .sview>.mkt{margin-bottom:12px}
-body.simple:not(.idea) #callCard{display:none}
+body.simple:not(.has-idea) #callCard{display:none}
 body.simple #callCard .rrbar,body.simple #callCard .en{display:none}
 .szl{font-size:12.5px;line-height:1.45;color:var(--muted);margin:2px 0 8px}
 .szl b{color:var(--text)} .szl.bad{color:var(--amber)}
@@ -402,6 +411,14 @@ header,.side,.bottom,.modal .box,.toast,.legend,.scrollhint{zoom:var(--ui,1)}
   body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
   .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 }
+@media (min-width:1100px){
+  #sHome{max-width:1160px} .hcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px} .hcols .sv-sec:first-child{margin-top:8px}
+}
+@media (min-width:1051px){ body.simple .chartwrap{height:calc(100vh - 56px * var(--ui,1) - 46px - 68px)} }
+@media (max-width:640px){
+  body.simple[data-view="chart"] .profbox,body.simple[data-view="ask"] .profbox{display:none}
+  body.simple .stats{flex-basis:auto} body.simple .stat.big .v{font-size:16px} body.simple .stat .v{font-size:13px}
+}
 @media (prefers-reduced-motion:reduce){ .logo .dot,.spin{animation:none} }
 </style>
 </head>
@@ -443,6 +460,7 @@ header,.side,.bottom,.modal .box,.toast,.legend,.scrollhint{zoom:var(--ui,1)}
 
 <main>
   <section class="left">
+    <div id="cchips" class="cchips"></div>
     <div class="chartwrap">
       <div id="chart"></div>
       <canvas id="overlay"></canvas>
@@ -1631,7 +1649,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-usetf]'); if(!b) return;
   state.tf = b.dataset.usetf; S().tf = state.tf; persist(); syncCoinUI(); load();
 });
-const RAN_FRAC = 1; // share of the way from E1 to TP1 after which a call counts as already played out (backtest-tested)
+const RAN_FRAC = 0.65; // price already this far from E1 towards TP1 = the move ran: only 45 of 481 such limits ever filled (Dec 2026 test), so they are not shown
 function composeCall(A, dir, sc, plan, coin){
   const s = dir === 'long' ? 1 : -1, L = s > 0, thr = (+S().minScore || 11) + tfBonus(A.tf);
   const score = sc.score, conf = Math.max(0, Math.min(100, score/16*100));
@@ -1798,7 +1816,8 @@ function setChartData(){
 }
 function fitChart(){ // last ~160 candles, price axis back to automatic
   const n = state.C.length; if(!n) return;
-  chart.timeScale().setVisibleLogicalRange({from:n - (window.innerWidth < 640 ? 90 : 160), to:n + 30});
+  state.fitPending = !chartEl.clientWidth; if(state.fitPending) return; // hidden chart: fit when it is shown
+  const m = window.innerWidth < 640; chart.timeScale().setVisibleLogicalRange({from:n - (m ? 75 : 160), to:n + (m ? 8 : 16)});
   cSeries.priceScale().applyOptions({autoScale:true});
   rsiS.priceScale().applyOptions({autoScale:true});
 }
@@ -1848,8 +1867,31 @@ function keyLevels(A){
   return {R:m.filter(l => l.p > P + 0.15 * x && l.p < P * 1.2).sort((a, b) => a.p - b.p).slice(0, 3),
           S:m.filter(l => l.p < P - 0.15 * x && l.p > P * 0.8).sort((a, b) => b.p - a.p).slice(0, 3)};
 }
+/* what to watch next when there is no trade: the nearest level on each side and where price could go after a 4h close beyond it */
+function pathsOf(A, coin){
+  const k = keyLevels(A), P = midOf(coin) ?? A.P;
+  return {up:k.R.map(l => l.p).filter(p => p > P), dn:k.S.map(l => l.p).filter(p => p < P), t:A.htf?.score ?? 0};
+}
+function pathsHtml(A, coin){
+  const w = pathsOf(A, coin), row = s => { const l = s > 0 ? w.up : w.dn; if(!l.length) return '';
+    return `<div class="path"><span>${s > 0 ? '📈' : '📉'} ${s > 0 ? tr('Closes above', 'Zavrie nad') : tr('Closes below', 'Zavrie pod')} <b>${fmt(l[0])}</b>${l[1] ? ` → ${tr('towards', 'smer')} <b>${fmt(l[1])}</b>` : ''}${w.t * s >= 1 ? ` <small>${tr('with the trend', 'v smere trendu')}</small>` : ''}</span><button class="btn sm" data-pal="${l[0]}" data-pc="${esc(coin)}" aria-label="${tr('Alert', 'Upozorni')}">🔔</button></div>`; };
+  return `<div class="paths"><small>${tr(`What next (${TFLABEL[A.tf]} candle)`, `Čo ďalej (${TFLABEL[A.tf]} sviečka)`)}</small>${w.t < 0 ? row(-1) + row(1) : row(1) + row(-1)}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-pal],[data-pax]'); if(!b) return;
+  if(b.dataset.pax){ prof().priceAlerts = prof().priceAlerts.filter(a => a.id !== b.dataset.pax); persist(); renderPriceAlerts(); if(state.call) refreshPlanVisuals(); renderHome(); return; }
+  addPriceAlert(b.dataset.pc, +b.dataset.pal, tr('level reached', 'hladina dosiahnutá'));
+});
+/* quick coin switch above the chart: my coins, coins with a trade now, then favourites */
+function renderChips(){
+  const el = $('#cchips'); if(!el) return;
+  const hot = (scanCache['4h']?.rows || []).filter(r => r.vclass === 'valid' && !callStatus(r).dead).map(r => r.coin);
+  const list = [...new Set([...watchList(), ...hot, state.coin, ...(S().favs || [])])].slice(0, 9);
+  el.innerHTML = list.map(c => `<button data-cc="${esc(c)}" class="${c === state.coin ? 'on' : ''}">${hot.includes(c) ? '🎯 ' : ''}${esc(cname(c))}</button>`).join('');
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-cc]'); if(b && b.dataset.cc !== state.coin) setCoin(b.dataset.cc); });
 function levelsRow(A){
-  const k = keyLevels(A), f = l => `<b>${fmt(l.p)}</b>${l.w >= 4 ? '💪' : ''}`;
+  const k = keyLevels(A), f = l => `<b${l.w >= 4 ? '' : ' class="wk"'}>${fmt(l.p)}</b>`;
   return `<div class="kl"><span class="r">▲ ${k.R.map(f).join(' · ') || '–'}</span><span class="s">▼ ${k.S.map(f).join(' · ') || '–'}</span></div>`;
 }
 const ov = $('#overlay'), octx = ov.getContext('2d');
@@ -2088,7 +2130,7 @@ document.addEventListener('scroll', hideTip, true);
 function renderCall(){
   const call = state.ideaCall || state.call, el = $('#callCard');
   if(!call){ el.innerHTML = `<div class="empty">${tr('No data','Žiadne dáta')}</div>`; return; }
-  document.body.classList.toggle('idea', !!state.ideaCall); // simple mode: the big call card only when you opened a plan
+  document.body.classList.toggle('has-idea', !!state.ideaCall); // simple mode: the big call card only when you opened a plan
   const p = call.plan, long = call.dir === 'long';
   const reasons = call.reasons.map(r => `<li class="${r.w > 0 ? 'pos' : 'neg'}"><span class="ic">${r.w > 0 ? '✓' : '✕'}</span><span>${esc(r.txt)}</span><span class="w">${r.w > 0 ? '+' : ''}${r.w}</span></li>`).join('')
     || `<li class="neg"><span class="ic">✕</span><span>${tr('No confluence factor.','Žiadny konfluenčný faktor.')}</span></li>`;
@@ -2393,7 +2435,7 @@ function renderScenarios(){
   const lq = state.liq && state.liq.coin === state.coin ? state.liq : null, mag = lq ? [lq.topS, lq.topL].filter(Boolean) : [];
   el.className = 'card ' + foldCls('scen');
   el.innerHTML = `<h3 data-fold="scen"><span>🧭 ${tr('Scenarios', 'Scenáre')} · ${esc(cname(state.coin))} ${TFLABEL[A.tf]}</span><span class="chev">▾</span></h3>
-    ${macroWarn()}${levelsRow(A)}<div class="fbody">
+    ${macroWarn()}${levelsRow(A)}<div class="fbody">${state.scen.some(x => x.call.vclass === 'valid') ? '' : pathsHtml(A, state.coin)}
     ${state.scen.map((x, i) => { const c = x.call, p = c.plan; if(x.kind === 'ran' && state.scen.length > 2) return ''; return `<div class="scn ${x.kind === 'ran' ? 'ran' : ''}" data-scen="${i}" style="cursor:pointer">
       <div class="scn-h"><span class="badge ${c.dir}">${c.dir === 'long' ? 'LONG' : 'SHORT'}</span>${tag(x)}<span class="k">${c.score.toFixed(1)} / ${c.thr}</span></div>
       <div class="scn-if">${cond(x)}</div>
@@ -2466,8 +2508,8 @@ function squeezeRead(q){
   const apr = f => f * 24 * 365 * 100, fN = apr(q.fundNow), ratio = (q.up + 1) / (q.dn + 1);
   const crowdL = fN > 15 || (q.fund7 != null && apr(q.fund7) > 15), crowdS = fN < -5 || (q.fund7 != null && apr(q.fund7) < -5);
   let cls = 'wait', txt;
-  if(ratio > 1.4 && !crowdL){ cls = 'go'; txt = tr(`<b>Short squeeze risk ↑</b> More shorts would be liquidated above the price than longs below${crowdS ? ', and shorts are paying funding' : ''}. If price breaks the nearest resistance, it can accelerate towards <b>${fmt(q.topS?.px)}</b>.`, `<b>Riziko short squeezu ↑</b> Nad cenou by sa likvidovalo viac shortov ako longov pod ňou${crowdS ? ' a shorty platia funding' : ''}. Ak cena prerazí najbližší odpor, môže sa zrýchliť smerom k <b>${fmt(q.topS?.px)}</b>.`); }
-  else if(ratio < 0.7 && !crowdS){ cls = 'gone'; txt = tr(`<b>Long squeeze risk ↓</b> More longs would be liquidated below the price than shorts above${crowdL ? ', and longs are paying high funding' : ''}. If price breaks the nearest support, it can accelerate towards <b>${fmt(q.topL?.px)}</b>.`, `<b>Riziko long squeezu ↓</b> Pod cenou by sa likvidovalo viac longov ako shortov nad ňou${crowdL ? ' a longy platia vysoký funding' : ''}. Ak cena prerazí najbližšiu podporu, môže sa zrýchliť smerom k <b>${fmt(q.topL?.px)}</b>.`); }
+  if(ratio > 1.4 && !crowdL){ cls = 'wait'; txt = tr(`<b>More shorts to liquidate, above ↑</b> A break up could speed up towards <b>${fmt(q.topS?.px)}</b>.`, `<b>Viac likvidácií shortov, hore ↑</b> Prieraz hore sa môže zrýchliť k <b>${fmt(q.topS?.px)}</b>.`); }
+  else if(ratio < 0.7 && !crowdS){ cls = 'wait'; txt = tr(`<b>More longs to liquidate, below ↓</b> A break down could speed up towards <b>${fmt(q.topL?.px)}</b>.`, `<b>Viac likvidácií longov, dole ↓</b> Prieraz dole sa môže zrýchliť k <b>${fmt(q.topL?.px)}</b>.`); }
   else txt = tr(`<b>Balanced.</b> Liquidity is spread on both sides. Magnets: up <b>${fmt(q.topS?.px)}</b>, down <b>${fmt(q.topL?.px)}</b>.`, `<b>Vyrovnané.</b> Likvidity sú na oboch stranách. Magnety: hore <b>${fmt(q.topS?.px)}</b>, dole <b>${fmt(q.topL?.px)}</b>.`);
   if(crowdL && cls !== 'gone') txt += ' ' + tr('Longs pay high funding: the crowd is long.', 'Longy platia vysoký funding: dav je v longu.');
   if(crowdS && cls !== 'go') txt += ' ' + tr('Shorts pay funding: the crowd is short.', 'Shorty platia funding: dav je v shorte.');
@@ -2600,7 +2642,7 @@ function renderBig(){
   const dnTxt = dn.length ? tr(`<b>Down:</b> a 4h close below <b>${fmt(dn[0].px)}</b> (${pct(dn[0].px)}) opens the way to ${dn.slice(1, 3).map(x => '<b>' + fmt(x.px) + '</b>').join(', then ') || tr('lower prices', 'nižšie ceny')}.`, `<b>Dole:</b> 4h zatvorenie pod <b>${fmt(dn[0].px)}</b> (${pct(dn[0].px)}) otvára cestu na ${dn.slice(1, 3).map(x => '<b>' + fmt(x.px) + '</b>').join(', potom ') || 'nižšie ceny'}.`) : '';
   const tag = s => tS * s >= 2 ? ` <span class="pill filled">${tr('with the trend', 'v smere trendu')}</span>` : tS * s <= -2 ? ` <span class="pill open">${tr('against the trend', 'proti trendu')}</span>` : '';
   const paths = [[tS >= 0 ? 1 : -1], [tS >= 0 ? -1 : 1]].map(([s]) => s > 0 ? (upTxt ? `<div class="note">🟢 ${upTxt}${tag(1)}</div>` : '') : (dnTxt ? `<div class="note">🔴 ${dnTxt}${tag(-1)}</div>` : '')).join('');
-  const sum = (a, s) => a.slice(0, 3).map(x => `<b>${fmt(x.px)}</b>${x.n > 1 ? '⭐' : ''}`).join(' · ') || s;
+  const sum = (a, s) => a.slice(0, 3).map(x => `<b${x.n > 1 ? '' : ' class="wk"'}>${fmt(x.px)}</b>`).join(' · ') || s;
   el.innerHTML = head + `<div class="kl"><span class="r">▲ ${sum(up, 'ATH ' + fmt(b.ath))}</span><span class="s">▼ ${sum(dn, '–')}</span></div><div class="fbody">
     <div class="sub">${tr('What if', 'Čo ak')}</div>${paths}
     <div class="sub">${tr('Above', 'Nad cenou')}</div>${up.map(row).join('') || `<div class="hint">ATH ${fmt(b.ath)}</div>`}
@@ -2694,7 +2736,7 @@ async function scanCalls(tf, n, onRow, onProgress, cat = ''){
   let done = 0, next = 0;
   const one = async c => {
     try{
-      const C = await fetchCandles(c.name, tf, 500, undefined, {bulk:true});
+      const C = tf === '4h' ? await scanCandles4h(c.name) : await fetchCandles(c.name, tf, 500, undefined, {bulk:true});
       if(C.length >= 80){
         const A = tf === '4h' ? testedA(C, c.name) : analyze(C, resample(C, TFMS[HTF[tf]]), c, tf);
         if(tf !== '4h') A.btc = c.name === 'BTC' ? null : btcB;
@@ -2707,6 +2749,13 @@ async function scanCalls(tf, n, onRow, onProgress, cat = ''){
   };
   await Promise.all(Array.from({length:3}, async () => { while(next < top.length){ const c = top[next++]; await one(c); if(!document.hidden) await sleep(120); } }));
   return rows.sort((a,b) => b.score - a.score);
+}
+/* 4h scan: Hyperliquid candles (the same the bot and the tests use), kept until the next 4h close so a rescan costs nothing */
+const bar4 = {};
+async function scanCandles4h(coin){
+  const bar = Math.floor(Date.now() / TFMS['4h']), hit = bar4[coin]; if(hit && hit.bar === bar) return hit.C;
+  for(let k = 0; k < 3; k++){ try{ const now = Date.now(), C = await hlCandles(coin, '4h', now - 420 * TFMS['4h'], now); if(C.length){ bar4[coin] = {bar, C}; await sleep(350); return C; } }catch(e){} await sleep(2500 * (k + 1)); }
+  return fetchCandles(coin, '4h', 420, undefined, {bulk:true});
 }
 const scanCache = {}; // tf -> {t, rows}: shared by the scanner, the top list and the autopilot
 async function getScan(tf, maxAgeMin = 10){
@@ -2971,7 +3020,7 @@ function notify(title, body, coin){
   }
   if(navigator.vibrate) try{ navigator.vibrate([120, 60, 120]); }catch(e){}
 }
-function renderAlertBtn(){ const b = $('#btnAlerts'); if(!b) return; const on = !!S().alerts; b.textContent = on ? tr('🔔 Alerts: ON','🔔 Alerty: ON') : tr('🔕 Alerts: OFF','🔕 Alerty: OFF'); b.classList.toggle('on', on); }
+function renderAlertBtn(){ const b = $('#btnAlerts'); if(!b) return; const on = !!S().alerts; b.textContent = on ? tr('🔔 Alerts: ON','🔔 Upozornenia: zapnuté') : tr('🔕 Alerts: OFF','🔕 Upozornenia: vypnuté'); b.classList.toggle('on', on); }
 async function toggleAlerts(){
   S().alerts = !S().alerts;
   if(S().alerts && 'Notification' in window && Notification.permission === 'default'){ try{ await Notification.requestPermission(); }catch(e){} }
@@ -2999,8 +3048,9 @@ function addPriceAlert(coin, price, note){
   if(!coin || !(price > 0)){ toast(tr('Enter a coin and a price','Zadaj coin a cenu')); return; }
   const cur = state.mids[coin] != null ? +state.mids[coin] : ctxOf(coin)?.mark;
   prof().priceAlerts.push({id:'a' + Date.now().toString(36), coin, price, dir: cur != null && price < cur ? 'below' : 'above', note:note || '', created:Date.now()});
+  if(!S().alerts) toggleAlerts();
   persist(); renderPriceAlerts(); if(state.call) refreshPlanVisuals();
-  toast(tr(`🔔 Alert set: ${coin} @ ${fmt(price)}`, `🔔 Alert nastavený: ${coin} @ ${fmt(price)}`));
+  toast(tr(`🔔 Alert set: ${coin} ${fmt(price)}. Keep the app open.`, `🔔 Upozorním ťa: ${coin} ${fmt(price)}. Nechaj appku otvorenú.`));
 }
 function checkPriceAlertsAll(){
   const P = prof().priceAlerts; if(!P.length) return;
@@ -4208,7 +4258,7 @@ function setCoin(c){
   const known = findCoin(c);
   if(state.ctxs.length && !known){ toast(tr(`${c} not found`, `${c} sa nenašiel`)); return; }
   if(known) c = known.name;
-  state.coin = c; S().coin = c; persist(); syncCoinUI();
+  state.coin = c; S().coin = c; persist(); syncCoinUI(); renderChips();
   $('#ideaOut').innerHTML = ''; state.ideaActive = null; $('#tCoin').value = c; $('#paCoin').value = c;
   if(window.innerWidth <= 1050) window.scrollTo({top:0, behavior:'smooth'});
   load();
@@ -4228,7 +4278,7 @@ async function loadBtcDay(){
 function callStatus(c){ // what to do with this call right now, in plain words
   const p = c.plan, L = c.dir === 'long', s = L ? 1 : -1, m = midOf(c.coin) ?? c.price, d = Math.abs(p.e1 - m) / m * 100;
   const lim = tr(`Limit at ${fmt(p.e1)}, ${d.toFixed(1)} % ${p.e1 < m ? 'lower' : 'higher'}`, `Limitka na ${fmt(p.e1)}, o ${d.toFixed(1)} % ${p.e1 < m ? 'nižšie' : 'vyššie'}`);
-  if(s * (m - p.tp1) >= 0) return {cls:'wait', far:true, d, txt:lim};
+  if(!p.market && s * (m - p.e1) >= RAN_FRAC * s * (p.tp1 - p.e1)) return {cls:'gone', far:true, dead:true, d, txt:tr('Already ran without you. Skip it.', 'Už utiekol. Nechaj ho tak.')};
   if(s * (m - p.sl) <= 0) return {cls:'gone', far:true, dead:true, d, txt:tr('Price is past the stop. Plan is dead.', 'Cena je za stopom. Plán padol.')};
   if(s * (m - p.e1) / p.e1 <= (p.market ? 0.003 : 0)) return {cls:'go', d:0, txt:tr('Price is in the zone, entry is now', 'Cena je v zóne, vstup je teraz')};
   return {cls:'wait', d, far:d > 4, txt:lim};
@@ -4262,8 +4312,10 @@ function renderHome(){
   el.innerHTML = `
     <div class="mkt"><span class="ic">${icon}</span><div>${mk}</div></div>
     ${macroWarn()}
-    ${pos}
+    <div class="hcols"><div>${pos}
     ${watchHtml()}
+    ${prof().priceAlerts.length ? `<div class="wrow" style="cursor:default;flex-wrap:wrap;justify-content:flex-start"><span class="w1">🔔 ${tr('Alerts', 'Upozornenia')}</span>${prof().priceAlerts.slice(-8).map(a => `<button class="btn sm" data-pax="${a.id}" title="${tr('Remove', 'Zrušiť')}">${esc(cname(a.coin))} ${a.dir === 'above' ? '≥' : '≤'} ${fmt(a.price)} ✕</button>`).join('')}</div>` : ''}
+    ${srv.d?.open?.length ? `<div class="wrow" data-gomine><span class="w1">🤖 Demo bot</span><span class="w2">${srv.d.open.map(b => `${esc(cname(b.coin))} ${b.dir === 'long' ? 'L' : 'S'} ${b.R != null ? (b.R >= 0 ? '+' : '') + b.R.toFixed(1) + 'R' : tr('waiting', 'čaká')}`).join(' · ')}</span></div>` : ''}</div><div>
     <div class="sv-sec"><span>🎯 ${tr('Trades', 'Obchody')} (${nF})</span><button class="btn sm" id="hRefresh">↻ ${sc ? new Date(sc.t).toLocaleTimeString(LANG === 'sk' ? 'sk-SK' : 'en-GB', {hour:'2-digit', minute:'2-digit'}) : ''}</button></div>
     ${!sc ? `<div class="empty2"><span class="spin"></span> ${tr('Scanning 30 coins, about a minute…', 'Skenujem 30 coinov, asi minútu…')}</div>`
       : nF ? near.map((x, i) => card(x.c, i)).join('')
@@ -4272,6 +4324,7 @@ function renderHome(){
     ${far.length ? fold('far', `⏳ ${tr('Far from price', 'Ďaleko od ceny')} (${far.length})`, far.map((x, i) => card(x.c, nF + i)).join('')) : ''}
     ${almost.length ? fold('almost', `👀 ${tr('Almost ready', 'Skoro hotové')} (${almost.length})`, almost.map(c => `<div class="wrow" data-wcoin="${esc(c.coin)}"><span class="w1">${esc(c.coin)} <span class="badge ${c.dir}">${c.dir === 'long' ? 'L' : 'S'}</span></span><span class="w2">${shortCond(c)}</span></div>`).join('')) : ''}
     ${xs && xValid.length ? fold('xyz', `🥇 ${tr('Stocks & commodities', 'Akcie a komodity')} (${xValid.length})`, `<p class="hint">${tr('Not a proven edge here: smaller size.', 'Tu výhoda nie je potvrdená: menšia pozícia.')}</p>` + xValid.map((c, i) => card(c, nX + i)).join('')) : ''}
+    </div></div>
     ${pos ? '' : fold('guard', '🛡️ ' + tr('Watch my open positions', 'Strážiť moje pozície'), guardHtml())}
     ${fold('help', '❔ ' + tr('How it works', 'Ako to funguje'), `
       <p>${tr('<b>Entry</b> is usually a limit order: place it and wait. <b>Stop</b> always goes in with it. At <b>Target 1</b> take half and move the stop to entry, the rest closes at <b>Target 2</b>. <b>RR 2.5</b> = you risk 10 $ to make 25 $.', '<b>Vstup</b> je väčšinou limitka: zadáš ju a čakáš. <b>Stop</b> daj vždy hneď s ňou. Na <b>Cieli 1</b> zober polovicu a stop posuň na vstup, zvyšok zavri na <b>Cieli 2</b>. <b>RR 2,5</b> = riskuješ 10 $, môžeš zarobiť 25 $.')}</p>
@@ -4363,8 +4416,8 @@ function watchHtml(){
     if(!w) return `<div class="sc wc">${top}<div class="hint"><span class="spin"></span></div></div>`;
     const best = w.scen.filter(x => x.kind !== 'ran')[0], c = best?.call, L = c?.dir === 'long' ? 'LONG' : 'SHORT', st = c && c.vclass === 'valid' ? callStatus(c) : null;
     const line = st && !st.dead ? `<b class="${c.dir === 'long' ? 'up' : 'down'}">${L}</b> · ${st.txt} · RR ${c.plan.rr2.toFixed(1)}`
-      : c && c.vclass === 'watch' ? `<b>${tr('Wait', 'Čakaj')}</b> · ${L}: ${shortCond(c)}`
-      : `<b>${tr('Nothing now', 'Teraz nič')}</b> · ${tr('no edge on either side', 'na žiadnej strane nie je výhoda')}`;
+      : c && c.vclass === 'watch' ? `<b>${tr('Wait', 'Čakaj')}</b> · ${L} ${tr('from', 'od')} ${fmt(c.plan.e1)}, ${tr('needs', 'treba')} ${shortCond(c).replace(/^(počkaj na|wait for) /, '')}`
+      : (() => { const q = pathsOf(w.A, coin); return `<b>${tr('Nothing now', 'Teraz nič')}</b> · ${tr('watch', 'sleduj')} ${[q.dn[0] ? tr('below', 'pod') + ' ' + fmt(q.dn[0]) : '', q.up[0] ? tr('above', 'nad') + ' ' + fmt(q.up[0]) : ''].filter(Boolean).join(tr(' or ', ' alebo '))}`; })();
     const wh = whaleRead(coin), whT = wh ? `<div class="wx">🐋 ${tr('Top traders', 'Top traderi')}: ${Math.round(Math.max(wh.L, wh.tot - wh.L) / wh.tot * 100)} % ${tr('in', 'v')} ${wh.L > wh.tot / 2 ? tr('longs', 'longoch') : tr('shorts', 'shortoch')}</div>` : '';
     return `<div class="sc wc" data-wchart="${esc(coin)}">${top}<div class="wl ${st && !st.dead ? st.cls : ''}">${line}</div>${levelsRow(w.A)}${whT}</div>`;
   };
@@ -4373,6 +4426,7 @@ function watchHtml(){
     ${watchList().map(card).join('')}`;
 }
 document.addEventListener('click', e => {
+  if(e.target.closest('[data-gomine]')){ setView('mine'); return; }
   const t = e.target.closest('[data-wchart],[data-walert],#wEdit,#wSave'); if(!t) return;
   if(t.id === 'wEdit'){ $('#wEditBox').hidden = !$('#wEditBox').hidden; return; }
   if(t.id === 'wSave'){
@@ -4449,7 +4503,7 @@ async function refreshSrv(force){
   try{ const r = await fetch(API_BASE + '/api/bot'), j = await r.json(); if(!r.ok || j.error) throw new Error(j.error || 'bot ' + r.status); srv.d = j; srv.err = ''; srv.t = Date.now(); }
   catch(e){ srv.err = e.message; }
   try{ srv.tg = (await (await fetch(API_BASE + '/api/notify?status=1')).json()).on; }catch(e){}
-  if(document.body.dataset.view === 'mine') renderMine();
+  if(document.body.dataset.view === 'mine') renderMine(); else if(document.body.dataset.view === 'home') renderHome();
 }
 function srvHtml(){
   const head = `<div class="sv-sec"><span>🤖 ${tr('Bot 24/7 · demo money', 'Bot 24/7 · demo peniaze')}</span></div>`, d = srv.d;
@@ -4544,8 +4598,9 @@ document.addEventListener('click', e => {
 function setView(v){
   document.body.dataset.view = v; S().sview = v; persist();
   $$('#snav button').forEach(b => b.classList.toggle('on', b.dataset.sv === v));
-  if(v === 'home'){ renderHome(); loadBtcDay(); refreshGuard(); refreshWatch(); refreshWhales(); setTimeout(refreshXyz, 20000); if(!scanCache['4h'] || Date.now() - scanCache['4h'].t > 10 * 60000) refreshTop(); }
+  if(v === 'home'){ renderHome(); refreshSrv(); loadBtcDay(); refreshGuard(); refreshWatch(); refreshWhales(); setTimeout(refreshXyz, scanCache['4h'] ? 5000 : 65000); if(!scanCache['4h'] || Date.now() - scanCache['4h'].t > 10 * 60000) refreshTop(); }
   if(v === 'mine'){ renderMine(); refreshMyStats(); refreshSrv(); }
+  if(v === 'chart'){ renderChips(); if(state.fitPending) setTimeout(() => { chart.resize(chartEl.clientWidth, chartEl.clientHeight); fitChart(); }, 60); }
   if(v === 'ask'){ renderAsk(); $('#askOut').innerHTML = ''; if(state.tf !== '4h'){ state.tf = '4h'; S().tf = '4h'; syncCoinUI(); load(); } } // answers on 4h, the tested timeframe
   document.querySelector('header').scrollIntoView({block:'start'});
 }
@@ -4591,7 +4646,7 @@ function openTab(name){
   $('.bottom').scrollIntoView({behavior:'smooth', block:'start'});
 }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if(b) openTab(b.dataset.tab); });
-$('#langSw').addEventListener('click', e => { const b = e.target.closest('button[data-lang]'); if(!b) return; S().lang = b.dataset.lang; persist(); applyProfile(true); });
+$('#langSw').addEventListener('click', e => { const b = e.target.closest('button[data-lang]'); if(!b) return; S().lang = b.dataset.lang; persist(); applyProfile(true); for(const c in watchData) watchData[c].t = 0; refreshWatch(true); });
 $('#fitBtn').onclick = fitChart;
 function syncLayBtn(){ const b = $('#layBtn'); if(!b) return; b.hidden = !document.body.classList.contains('simple'); b.textContent = chartClean() ? '◐ ' + tr('Clean', 'Čisté') : '◑ ' + tr('All layers', 'Všetko'); b.title = tr('Show or hide zones, patterns, EMAs and volume profile', 'Ukázať alebo skryť zóny, formácie, EMA a profil objemu'); }
 $('#layBtn').onclick = () => { S().chartAll = !S().chartAll; persist(); syncLayBtn(); [e21S, e50S, e200S].forEach(s => s.applyOptions({visible: !!S().showEMA && !chartClean()})); if(state.A) setMarkers(state.A); refreshPlanVisuals(); };
