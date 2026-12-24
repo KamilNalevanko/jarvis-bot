@@ -3,7 +3,7 @@ const path = require('path'), {createCanvas, GlobalFonts} = require('@napi-rs/ca
 const F = path.join(__dirname, '_fonts');
 GlobalFonts.registerFromPath(path.join(F, 'Inter_500Medium.ttf'), 'JM'); GlobalFonts.registerFromPath(path.join(F, 'Inter_800ExtraBold.ttf'), 'JB');
 const C = {bg:'#0b1418', line:'rgba(151,255,228,.07)', text:'#e6f4f1', dim:'#7f9a9b', mint:'#97ffe4', up:'#3ddc97', dn:'#ff6b6b', amber:'#ffc95e'};
-const f = x => { x = +x; const a = Math.abs(x); return a >= 1000 ? x.toLocaleString('en-US', {maximumFractionDigits:a >= 10000 ? 0 : 1}) : String(+x.toPrecision(5)); };
+const f = x => { x = +x; const a = Math.abs(x); const s = a >= 1000 ? x.toFixed(a >= 10000 ? 0 : 1).replace(/\.0$/, '') : String(+x.toPrecision(5)), [i, d] = s.split('.'); return i.replace(/\B(?=(\d{3})+$)/g, '\u00a0') + (d ? ',' + d : ''); };
 function ring(g, x, y, r){ g.strokeStyle = C.mint; g.lineWidth = r * 0.26; g.beginPath(); g.arc(x, y, r * 0.87, 0, 7); g.stroke(); g.fillStyle = C.mint; g.beginPath(); g.arc(x, y, r * 0.39, 0, 7); g.fill(); }
 // p = plan or null; o = {coin, title, sub, tag, levels:[{y,label,color}]}
 function draw(candles, p, o){
@@ -23,7 +23,7 @@ function draw(candles, p, o){
   const w = Math.max(2, step * 0.66);
   c.forEach((x, i) => { const up = x[4] >= x[1]; g.fillStyle = up ? C.up : C.dn; g.fillRect(X(i) - 0.75, Y(x[2]), 1.5, Math.max(1, Y(x[3]) - Y(x[2]))); g.fillRect(X(i) - w / 2, Math.min(Y(x[1]), Y(x[4])), w, Math.max(1.5, Math.abs(Y(x[1]) - Y(x[4])))); });
   // price labels on the right, pushed apart so they never overlap
-  const lab = (p ? [[p.tp[1], 'TP2', C.up], [p.tp[0], 'TP1', C.up], [p.e[0], 'Vstup 1', C.mint], [p.e[1], 'Vstup 2', C.mint], [p.sl, 'SL', C.dn]] : (o.levels || []).filter(l => l.y <= hi + pad && l.y >= lo - pad).map(l => [l.y, l.label, l.color === 'up' ? C.up : C.dn])).concat([[px, 'Cena', C.text]]).map(([v, t, col]) => ({v, t, col, y:Y(v), ly:Y(v)})).sort((a, b) => a.y - b.y);
+  const lab = (p ? [[p.tp[1], 'Cieľ 2', C.up], [p.tp[0], 'Cieľ 1', C.up], [p.e[0], 'Vstup 1', C.mint], [p.e[1], 'Vstup 2', C.mint], [p.sl, 'Stop', C.dn]] : (o.levels || []).filter(l => l.y <= hi + pad && l.y >= lo - pad).map(l => [l.y, l.label, l.color === 'up' ? C.up : C.dn])).concat([[px, 'Cena', C.text]]).map(([v, t, col]) => ({v, t, col, y:Y(v), ly:Y(v)})).sort((a, b) => a.y - b.y);
   for(let k = 0; k < 40; k++) for(let i = 1; i < lab.length; i++){ const d = 34 - (lab[i].ly - lab[i - 1].ly); if(d > 0){ lab[i].ly += d / 2; lab[i - 1].ly -= d / 2; } }
   for(const l of lab){
     g.strokeStyle = l.col; g.globalAlpha = 0.75; g.lineWidth = 1.5; g.setLineDash(l.t === 'Cena' ? [3, 5] : [9, 6]); g.beginPath(); g.moveTo(l.t === 'Cena' ? L : X(Math.max(0, n - 40)), l.y); g.lineTo(xe, l.y); g.lineTo(xe + 10, l.ly); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;

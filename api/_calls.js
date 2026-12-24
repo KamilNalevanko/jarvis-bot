@@ -1,4 +1,4 @@
-// Pullback calls: a strong 48h move in the direction of the daily trend, limits at 0.618 and 0.786 of its retrace, stop behind the origin.
+// Pullback calls: a strong 48h move, limits at 0.618 and 0.786 of its retrace, stop behind the origin.
 // One simulator for the backtest, /api/calls and Telegram. Levels are frozen when the call is announced.
 const H = 36e5, D = 864e5, L = [10, 20, 30, 60, 90];
 const WIN = 48, KA = 2.5, KB = 1.5, PULL = 0.25, E = [0.618, 0.786], SL = 1.1, TP = [0.3, 0], WAIT = 5 * D, HOLD = 14 * D, COST = 0.0005;
@@ -25,7 +25,7 @@ function plan(g, k){ // k = size of the leg in average daily ranges
   return {dir:g.s, e, sl, tp, avg, risk, k, rr:tp.map(x => Math.abs(x - avg) / risk), top:g.top, org:g.org};
 }
 // c = closed hourly candles, days = daily() map. Returns every call with its result in R (1R = planned risk with both entries filled).
-function replay(c, days, {from = 0, min = KA, cost = COST, trend = true} = {}){
+function replay(c, days, {from = 0, min = KA, cost = COST, trend = false} = {}){
   const out = []; let p = null;
   for(let i = WIN; i < c.length; i++){
     const [t, o, h, l, cl] = c[i];
@@ -57,4 +57,4 @@ function replay(c, days, {from = 0, min = KA, cost = COST, trend = true} = {}){
   }
   return out;
 }
-module.exports = {replay, daily, leg, plan, WIN, KA, KB, E, PULL, H, D};
+module.exports = {replay, daily, leg, plan, WIN, KA, KB, E, SL, PULL, H, D};

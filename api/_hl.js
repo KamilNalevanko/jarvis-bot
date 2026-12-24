@@ -14,10 +14,10 @@ async function info(body){
   }
 }
 const candles = async (coin, interval, from) => (await info({type:'candleSnapshot', req:{coin, interval, startTime:from, endTime:Date.now()}})).map(x => [x.t, +x.o, +x.h, +x.l, +x.c]);
-async function load(coin){ // hourly + daily candles and every call since FROM (at most 90 days back)
+async function load(coin){ // hourly + daily candles and every call since FROM (at most 60 days back, 25 for markets the user added: Hyperliquid's rate limit)
   const now = Date.now(), hour = Math.floor(now / H), m = memo.get(coin);
   if(m && m.hour === hour && now - m.now < 60000) return m;
-  const from = Math.max(FROM, Math.floor(now / D) * D - 90 * D);
+  const from = Math.max(FROM, Math.floor(now / D) * D - (COINS.includes(coin) ? 60 : 25) * D);
   const [h, d] = await Promise.all([candles(coin, '1h', from - 3 * D), candles(coin, '1d', from - 110 * D)]);
   if(!h.length) throw new Error('Bez dát: ' + coin);
   const c = h.filter(x => x[0] + H <= now), last = h[h.length - 1], days = daily(d.filter(x => x[0] + D <= now));
